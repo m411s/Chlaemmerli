@@ -17,6 +17,10 @@ updates:
         patterns: ["Avalonia*"]
       llamasharp:
         patterns: ["LLamaSharp*"]
+    ignore:
+      # Avalonia.Headless.XUnit (bis 12.2.1) baut auf xunit.v3 3.x; mit 4.x scheitern die [AvaloniaFact]-Tests.
+      - dependency-name: "xunit.v3"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
