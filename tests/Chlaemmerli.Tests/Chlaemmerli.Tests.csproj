@@ -14,7 +14,7 @@
     <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <!-- Mit ins Testverzeichnis, damit die Tests auch ausserhalb des Repos laufen (etwa unter Linux in WSL). -->
