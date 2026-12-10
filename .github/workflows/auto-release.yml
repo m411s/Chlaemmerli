@@ -1,0 +1,43 @@
+name: Auto release
+
+# Ändert ein Push auf main die <Version> in Chlaemmerli.csproj auf eine noch nicht veröffentlichte, wird sie gebaut
+# und veröffentlicht. Andere Pushes enden nach ein paar Sekunden, ohne etwas zu bauen.
+on:
+  push:
+    branches: [main]
+    paths: ["src/Chlaemmerli/Chlaemmerli.csproj"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Chlaemmerli/Chlaemmerli.csproj | head -1)
+          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/v$version" >/dev/null; then
+            echo "v$version is already released; nothing to do."
+          else
+            echo "New version v$version: releasing."
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: check
+    if: needs.check.outputs.version != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.check.outputs.version }}

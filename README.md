@@ -112,6 +112,8 @@ dotnet test .\tests\Chlaemmerli.Tests\Chlaemmerli.Tests.csproj
 pwsh .\Deploy.ps1
 ```
 
+Fertige Pakete für alle gibt es unter [Releases](https://github.com/m411s/Chlaemmerli/releases). Sie entstehen mit GitHub Actions, siehe [Build, Pakete und CI](docs/deployment.md#github-actions).
+
 `Deploy.ps1` veröffentlicht in den Team-Ordner aus `-Destination` oder der Umgebungsvariable `CHLAEMMERLI_TEAM_DIRECTORY` und schreibt ihn als Vorgabe für den Team-Ordner in die App. Gestartet wird über `latest\Chlaemmerli.lnk`.
 
 Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontrolle unter `tests\Chlaemmerli.Tests\bin\Debug\net11.0\screenshots`.

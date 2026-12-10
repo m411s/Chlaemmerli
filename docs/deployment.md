@@ -49,6 +49,20 @@ $shortcut | Select-Object TargetPath, WorkingDirectory, IconLocation
 (Get-Item -LiteralPath $shortcut.TargetPath).VersionInfo.ProductVersion
 ```
 
+## GitHub Actions
+
+Die Workflows in [.github/workflows](../.github/workflows) bauen ohne Team-Ordner, die Pakete sind also für alle gedacht:
+
+| Workflow | Wann | Was |
+| --- | --- | --- |
+| [CI](../.github/workflows/ci.yml) | jeder Push und Pull Request | Tests unter Windows und Linux, die Screenshots der Fenster als Artefakt |
+| [Dependency audit](../.github/workflows/audit.yml) | jeder Push, Pull Request und montags | bekannte Sicherheitslücken in NuGet-Paketen, auch indirekten |
+| [Release](../.github/workflows/release.yml) | Tag `v*`, von Hand oder von den beiden unten | Tests, `Publish.ps1` unter Windows, dann ein GitHub-Release mit `Chlaemmerli-<Version>-win-x64.exe`, `-x86_64.AppImage`, `-linux-x64.tar.gz` und `SHA256SUMS.txt`. Ohne Version (von Hand oder bei Änderungen an `Publish.ps1` und `build/`) ein Probelauf: nur das Artefakt `packages`, kein Release |
+| [Bump version and release](../.github/workflows/bump-version.yml) | von Hand im Reiter **Actions** | erhöht `<Version>` in `Chlaemmerli.csproj` (patch, minor oder major), committet auf `main` und veröffentlicht |
+| [Auto release](../.github/workflows/auto-release.yml) | Push auf `main`, der `Chlaemmerli.csproj` ändert | veröffentlicht, wenn es für die `<Version>` noch kein Tag gibt |
+
+Ein Release geht also auf drei Wegen: **Bump version and release** starten, `<Version>` selbst erhöhen und auf `main` pushen, oder ein Tag `v<Version>` pushen. Tag und `<Version>` müssen übereinstimmen, sonst bricht der Workflow ab. Versionen mit Bindestrich (`1.0.0-beta.1`) erscheinen als Vorabversion. Der Text über den Änderungen steht in [release-notes.md](../.github/release-notes.md).
+
 ## Azure DevOps
 
 [azure-pipelines.yml](../azure-pipelines.yml) läuft im Windows-Agent-Pool aus der Pipeline-Variable `WindowsPool` (in Azure DevOps unter **Variables** setzen), verwendet das SDK aus `global.json`, führt die Tests aus und veröffentlicht alle Pakete als Build-Artefakt `Chlaemmerli`.

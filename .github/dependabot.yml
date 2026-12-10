@@ -17,3 +17,11 @@ updates:
         patterns: ["Avalonia*"]
       llamasharp:
         patterns: ["LLamaSharp*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
