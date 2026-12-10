@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/Chlaemmerli/Chlaemmerli.csproj" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Mit ins Testverzeichnis, damit die Tests auch ausserhalb des Repos laufen (etwa unter Linux in WSL). -->
+    <None Include="../../docs/tips.example.json" Link="tips.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Quelltext der App für MundartTests: Welche Texte braucht eine Übersetzung? -->
+    <None Include="../../src/Chlaemmerli/**/*.cs" Exclude="../../src/Chlaemmerli/bin/**;../../src/Chlaemmerli/obj/**"
+          LinkBase="source" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Als Content, denn Avalonia entfernt *.axaml aus None. -->
+    <Content Include="../../src/Chlaemmerli/**/*.axaml" Exclude="../../src/Chlaemmerli/bin/**;../../src/Chlaemmerli/obj/**"
+             LinkBase="source" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

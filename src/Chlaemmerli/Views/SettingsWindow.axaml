@@ -1,0 +1,109 @@
+<Window x:Class="Chlaemmerli.Views.SettingsWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chlämmerli – Einstellungen"
+        Width="440"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Icon="avares://Chlaemmerli/Assets/Chlaemmerli.ico">
+    <!-- Auf kleinen Bildschirmen scrollt der Inhalt, die Knöpfe bleiben unten stehen (MaxHeight setzt der Code). -->
+    <DockPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="20,8,20,20" Spacing="14">
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" IsVisible="False" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Abbrechen" Click="CancelClicked" IsCancel="True" MinWidth="90" HorizontalContentAlignment="Center" />
+            <Button x:Name="SaveButton" Content="Speichern" Click="SaveClicked" IsDefault="True" Classes="accent" MinWidth="90" HorizontalContentAlignment="Center" />
+        </StackPanel>
+    </StackPanel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="20,20,20,0" Spacing="14">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Image Source="avares://Chlaemmerli/Assets/Chlaemmerli.png" Width="40" Height="40" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Chlämmerli" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock x:Name="VersionText" Foreground="{DynamicResource SubtleText}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Text="Allgemein" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <TextBlock Text="Sprache" VerticalAlignment="Center" />
+            <ComboBox x:Name="LanguageBox" Grid.Column="1" Width="220" />
+        </Grid>
+        <CheckBox x:Name="AutostartBox" Content="Beim Anmelden automatisch starten" />
+        <TextBlock x:Name="AutostartHint" Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" Margin="28,-12,0,0" />
+        <CheckBox x:Name="GreetBox" Content="Beim Start begrüssen" />
+        <CheckBox x:Name="StayVisibleBox" Content="Büroklammer auch ohne Nachricht auf dem Desktop zeigen" />
+        <CheckBox x:Name="SeasonalBox" Content="Verkleiden an Weihnachten, Ostern, Halloween …" />
+        <StackPanel Spacing="2">
+            <CheckBox x:Name="QuietBox" Content="Nicht stören bei Präsentation, Vollbild und Anrufen" />
+            <TextBlock Text="Automatische Nachrichten warten dann, bis du wieder frei bist. Ein Klick auf das Icon zeigt trotzdem sofort etwas."
+                       Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" Margin="28,0,0,0" />
+        </StackPanel>
+
+        <TextBlock Text="Nachrichten" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+            <TextBlock Text="Chlämmerli anzeigen" VerticalAlignment="Center" />
+            <ComboBox x:Name="IntervalBox" Grid.Column="1" Width="220" />
+
+            <TextBlock Grid.Row="1" Text="Blase schliesst nach" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <NumericUpDown x:Name="AutoCloseBox" Width="130" Minimum="0" Maximum="3600" Increment="10" FormatString="0" />
+                <TextBlock Text="Sekunden (0 = nie)" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+        <StackPanel Spacing="2">
+            <CheckBox x:Name="TipsBox" Content="Tipps rund um Software-Entwicklung" />
+            <CheckBox x:Name="JokesBox" Content="Witze" />
+            <CheckBox x:Name="SayingsBox" Content="Sprüche und Weisheiten" />
+            <CheckBox x:Name="ContextBox" Content="Passend zur Tageszeit und Pausen-Erinnerungen" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button x:Name="RestoreHiddenButton" Content="Ausgeblendete wieder zeigen" Click="RestoreHiddenClicked" />
+            <TextBlock x:Name="HiddenText" Foreground="{DynamicResource SubtleText}" FontSize="12" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TextBlock Text="Team" FontWeight="SemiBold" />
+        <StackPanel Spacing="4">
+            <TextBlock Text="Team-Ordner" />
+            <TextBox x:Name="TeamDirectoryBox" PlaceholderText="z.B. \\server\freigabe\Chlaemmerli" />
+            <TextBlock Text="Chlämmerli liest dort die Team-Tipps aus tips.json und schaut nach neuen Versionen. Leer = aus."
+                       Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" />
+        </StackPanel>
+        <CheckBox x:Name="UpdatesBox" Content="Auf neue Versionen hinweisen" />
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Image x:Name="AiLogo" Height="22" ToolTip.Tip="Chlämmerli AI" />
+            <TextBlock Text="Prototyp" Foreground="{DynamicResource SubtleText}" VerticalAlignment="Bottom" Margin="0,0,0,1" />
+        </StackPanel>
+        <CheckBox x:Name="AiBox" Content="«Frag Chlämmerli» einschalten" />
+        <StackPanel x:Name="AiPanel" Spacing="6" Margin="28,-6,0,0">
+            <RadioButton x:Name="AiBuiltInRadio" GroupName="AiSource" Content="Eingebautes Sprachmodell" />
+            <TextBlock x:Name="BuiltInHint" Text="Das Modell (ca. 1 GB) holt Chlämmerli nach deiner Bestätigung aus dem Unterordner «ai» des Team-Ordners, sonst lädt es dasselbe Modell von Hugging Face herunter. Es läuft nur auf diesem Rechner, deine Fragen gehen nicht ins Internet. Nach 10 Minuten ohne Frage gibt Chlämmerli den Speicher wieder frei."
+                       Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" Margin="28,-4,0,0" />
+            <RadioButton x:Name="AiServerRadio" GroupName="AiSource" Content="Eigener Server (OpenAI-kompatibel)" />
+            <Grid x:Name="ServerPanel" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10"
+                  Margin="28,-2,0,0">
+                <TextBlock Text="Adresse" VerticalAlignment="Center" />
+                <TextBox x:Name="ServerUrlBox" Grid.Column="1" PlaceholderText="z.B. http://localhost:1234/v1" />
+
+                <TextBlock Grid.Row="1" Text="Modell" VerticalAlignment="Center" />
+                <ComboBox x:Name="ServerModelBox" Grid.Row="1" Grid.Column="1" IsEditable="True" HorizontalAlignment="Stretch"
+                          PlaceholderText="Modell-ID" />
+
+                <TextBlock Grid.Row="2" Text="API-Schlüssel" VerticalAlignment="Center" />
+                <TextBox x:Name="ServerKeyBox" Grid.Row="2" Grid.Column="1" PasswordChar="●" PlaceholderText="nur falls verlangt" />
+
+                <Button x:Name="TestServerButton" Grid.Row="3" Grid.Column="1" Content="Verbindung testen" Click="TestServerClicked" />
+                <TextBlock x:Name="ServerStatus" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" FontSize="12" IsVisible="False" />
+
+                <TextBlock Grid.Row="5" Grid.ColumnSpan="2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SubtleText}"
+                           Text="Etwa LM Studio (Port 1234) oder ollama (Port 11434). Deine Fragen gehen an diesen Server, Chlämmerli lädt dann kein Modell herunter. Der API-Schlüssel steht unverschlüsselt in den Einstellungen." />
+            </Grid>
+        </StackPanel>
+    </StackPanel>
+    </ScrollViewer>
+    </DockPanel>
+</Window>

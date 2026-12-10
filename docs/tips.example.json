@@ -1,0 +1,65 @@
+{
+  // Team-Tipps für Chlämmerli. Diese Datei als «tips.json» in den Team-Ordner legen
+  // (dorthin, wo Deploy.ps1 veröffentlicht). Chlämmerli liest sie alle 5 Minuten neu.
+  //
+  // kind:  Tip, Joke oder Saying (fehlt sie, gilt Tip)
+  // title: höchstens 40 Zeichen
+  // text:  höchstens 220 Zeichen, Schweizer Schreibweise (ss statt ß)
+  "messages": [
+    {
+      "kind": "Tip",
+      "title": "Check-in-Kommentar",
+      "text": "Schreib beim Einchecken die Work-Item-Nummer in den Kommentar. Dann findet man die Änderung auch in einem Jahr noch."
+    },
+    {
+      "kind": "Tip",
+      "title": "Kleine Changesets",
+      "text": "Lieber mehrere kleine Changesets als ein grosses. Kleine lassen sich einfacher reviewen, mergen und notfalls zurücknehmen."
+    },
+    {
+      "kind": "Tip",
+      "title": "Shelveset fürs Review",
+      "text": "Leg vor dem Einchecken ein Shelveset an und bitte jemanden um ein kurzes Review. Vier Augen sehen mehr als zwei."
+    },
+    {
+      "kind": "Tip",
+      "title": "Pending Changes prüfen",
+      "text": "Schau vor dem Einchecken die Liste der Pending Changes durch. So landen keine Testdateien und keine lokalen Configs im Repository."
+    },
+    {
+      "kind": "Tip",
+      "title": "Build im Blick",
+      "text": "Nach dem Einchecken kurz in Azure DevOps nachschauen, ob der Build grün bleibt. Wer ihn rot macht, macht ihn auch wieder grün."
+    },
+    {
+      "kind": "Tip",
+      "title": "Work Items pflegen",
+      "text": "Aktualisiere den Status deiner Work Items, wenn du etwas abschliesst. Das erspart Rückfragen im nächsten Daily."
+    },
+    {
+      "kind": "Tip",
+      "title": "Wissen teilen",
+      "text": "Du hast etwas Kniffliges gelöst? Schreib es ins Wiki oder erzähl es im Daily. Das nächste Mal sucht dann niemand stundenlang."
+    },
+    {
+      "kind": "Tip",
+      "title": "Eigene Team-Tipps",
+      "text": "Diese Tipps kommen aus tips.json im Team-Ordner. Ergänze sie ruhig mit deinen eigenen Erfahrungen. Chlämmerli liest sie automatisch neu."
+    },
+    {
+      "kind": "Joke",
+      "title": "Get Latest",
+      "text": "Ich habe «Get Latest» gemacht. Jetzt baut nichts mehr. Das ist wohl wirklich das Neueste."
+    },
+    {
+      "kind": "Joke",
+      "title": "Freitags-Check-in",
+      "text": "Ein Check-in am Freitagabend ist wie ein Geschenk für das Team am Montag. Nur leider eines, das niemand haben wollte."
+    },
+    {
+      "kind": "Saying",
+      "title": "Team-Weisheit",
+      "text": "Code gehört nicht dir, sondern dem Team. Schreib ihn so, dass ihn jemand anderes übernehmen kann."
+    }
+  ]
+}

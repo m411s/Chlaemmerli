@@ -1,0 +1,334 @@
+<Window x:Class="Chlaemmerli.Views.AssistantWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chlämmerli"
+        WindowDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        CanResize="False"
+        SizeToContent="WidthAndHeight"
+        ShowActivated="False"
+        WindowStartupLocation="Manual">
+    <Window.Styles>
+        <!-- Blinzeln: Augen kurz zusammenklappen. -->
+        <Style Selector="Canvas#Eyes">
+            <Style.Animations>
+                <Animation Duration="0:0:5.5" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="ScaleTransform.ScaleY" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="93%"><Setter Property="ScaleTransform.ScaleY" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="96%"><Setter Property="ScaleTransform.ScaleY" Value="0.1" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="ScaleTransform.ScaleY" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- Pupillen schauen sich um. -->
+        <Style Selector="Canvas#Pupils">
+            <Style.Animations>
+                <Animation Duration="0:0:9" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="30%"><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="34%"><Setter Property="TranslateTransform.X" Value="-2" /></KeyFrame>
+                    <KeyFrame Cue="55%"><Setter Property="TranslateTransform.X" Value="-2" /></KeyFrame>
+                    <KeyFrame Cue="59%"><Setter Property="TranslateTransform.X" Value="2" /></KeyFrame>
+                    <KeyFrame Cue="80%"><Setter Property="TranslateTransform.X" Value="2" /></KeyFrame>
+                    <KeyFrame Cue="84%"><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- Ab und zu ein kleines Wackeln. -->
+        <Style Selector="Canvas#ClipFigure">
+            <Style.Animations>
+                <Animation Duration="0:0:8" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="86%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="90%"><Setter Property="RotateTransform.Angle" Value="-4" /></KeyFrame>
+                    <KeyFrame Cue="95%"><Setter Property="RotateTransform.Angle" Value="3" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- Neue Nachricht: Augenbrauen hoch und ein kleiner Hüpfer. -->
+        <Style Selector="Window.attention Canvas#Brows">
+            <Style.Animations>
+                <Animation Duration="0:0:0.45" IterationCount="2">
+                    <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="40%"><Setter Property="TranslateTransform.Y" Value="-4" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Window.attention Canvas#ClipFigure">
+            <Style.Animations>
+                <Animation Duration="0:0:0.3" IterationCount="2">
+                    <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="50%"><Setter Property="TranslateTransform.Y" Value="-6" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!--
+            Pausen-Erinnerung: Nach dem Hüpfer geht die Klammer in die Knie, streckt sich lang und schüttelt sich aus.
+            Höchstens 8 % länger, sonst stösst der Kopf oben am Fenster an.
+        -->
+        <Style Selector="Window.stretch Canvas#ClipFigure">
+            <Style.Animations>
+                <Animation Duration="0:0:2.6" IterationCount="1" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%"><Setter Property="ScaleTransform.ScaleY" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="25%"><Setter Property="ScaleTransform.ScaleY" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="38%"><Setter Property="ScaleTransform.ScaleY" Value="0.9" /><Setter Property="ScaleTransform.ScaleX" Value="1.07" /></KeyFrame>
+                    <KeyFrame Cue="52%"><Setter Property="ScaleTransform.ScaleY" Value="1.08" /><Setter Property="ScaleTransform.ScaleX" Value="0.93" /></KeyFrame>
+                    <KeyFrame Cue="72%"><Setter Property="ScaleTransform.ScaleY" Value="1.08" /><Setter Property="ScaleTransform.ScaleX" Value="0.93" /></KeyFrame>
+                    <KeyFrame Cue="80%"><Setter Property="ScaleTransform.ScaleY" Value="0.96" /><Setter Property="ScaleTransform.ScaleX" Value="1.04" /></KeyFrame>
+                    <KeyFrame Cue="88%"><Setter Property="ScaleTransform.ScaleY" Value="1.03" /><Setter Property="ScaleTransform.ScaleX" Value="0.98" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="ScaleTransform.ScaleY" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- Lichterkette: zwei Gruppen leuchten abwechselnd. -->
+        <Style Selector="Ellipse.bulbA">
+            <Style.Animations>
+                <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="48%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="52%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                    <KeyFrame Cue="96%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Ellipse.bulbB">
+            <Style.Animations>
+                <Animation Duration="0:0:1.6" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                    <KeyFrame Cue="48%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                    <KeyFrame Cue="52%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="96%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Ellipse.bulbA, Ellipse.bulbB">
+            <Setter Property="Width" Value="5" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="Stroke" Value="#33000000" />
+            <Setter Property="StrokeThickness" Value="0.8" />
+        </Style>
+    </Window.Styles>
+
+    <!-- Unten am Bildschirm steht die Blase über der Figur, oben darunter (SetLayout im Code). -->
+    <StackPanel x:Name="Layout" HorizontalAlignment="Right" Margin="4">
+        <!-- Sprechblase -->
+        <Panel x:Name="Bubble" IsVisible="False" HorizontalAlignment="Right" Margin="0,0,0,-4">
+            <Border x:Name="BubbleBody" Width="270" Margin="0,0,0,15" Padding="12,10,12,11"
+                    Background="{DynamicResource BubbleBackground}" BorderBrush="{DynamicResource BubbleBorder}" BorderThickness="1" CornerRadius="10"
+                    BoxShadow="2 3 6 0 #40000000">
+                <StackPanel Spacing="8">
+                    <StackPanel Spacing="1">
+                        <!-- Kopf der Frage-Blase -->
+                        <Image x:Name="AiLogo" Height="24"
+                               HorizontalAlignment="Left" Margin="0,0,0,3" IsVisible="False" />
+                        <TextBlock x:Name="TipTitle" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource BubbleText}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="TeamBadge" Text="Aus dem Team" FontSize="11" Foreground="{DynamicResource BubbleSubtle}" IsVisible="False" />
+                    </StackPanel>
+                    <ScrollViewer x:Name="TextScroller" MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock x:Name="TipText" FontSize="13" Foreground="{DynamicResource BubbleText}" TextWrapping="Wrap" />
+                    </ScrollViewer>
+                    <!-- «Frag Chlämmerli»: Eingabe für eine Frage an das lokale Sprachmodell -->
+                    <Grid x:Name="AskPanel" ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="False">
+                        <TextBox x:Name="QuestionBox" PlaceholderText="Deine Frage …" FontSize="13" MaxLength="400"
+                                 Background="{DynamicResource BubbleInput}" KeyDown="QuestionKeyDown" />
+                        <Button x:Name="AskButton" Grid.Column="1" Content="Fragen" Click="AskButtonClicked" />
+                    </Grid>
+                    <StackPanel Spacing="6" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                            <Button x:Name="NextTipButton" Content="Noch ein Tipp" Click="NextTipClicked" />
+                            <Button x:Name="CloseTipButton" Content="OK" Click="CloseTipClicked" IsDefault="True" />
+                        </StackPanel>
+                        <Grid x:Name="LinkRow" ColumnDefinitions="Auto,*" Margin="0,-2,0,-4" IsVisible="False">
+                            <Button x:Name="AskLinkButton" Classes="link ask" Click="AskMenuClicked" IsVisible="False"
+                                    ToolTip.Tip="Stell dem lokalen Sprachmodell eine Frage">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Path x:Name="AskLinkIcon" Width="16" Height="16" Data="{StaticResource AskIconGeometry}" StrokeThickness="1.5"
+                                              StrokeLineCap="Round" StrokeJoin="Round" />
+                                    </Viewbox>
+                                    <TextBlock x:Name="AskLinkText" Text="Frag Chlämmerli …" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                <Button x:Name="CopyButton" Classes="link" Content="Kopieren" Click="CopyClicked" IsVisible="False"
+                                        ToolTip.Tip="Titel und Text in die Zwischenablage kopieren, etwa zum Weiterschicken" />
+                                <Button x:Name="HideTipButton" Classes="link" Content="Nicht mehr zeigen" Click="HideTipClicked" IsVisible="False"
+                                        ToolTip.Tip="Diese Nachricht nie mehr anzeigen. In den Einstellungen lässt sich das zurücknehmen." />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <!-- Zipfel zur Büroklammer -->
+            <Path x:Name="BubbleTail" Data="M0,0 L16,16 L20,0" Fill="{DynamicResource BubbleBackground}" Stroke="{DynamicResource BubbleBorder}" StrokeThickness="1"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,46,0" IsHitTestVisible="False" />
+        </Panel>
+
+        <!-- Figur: eine selbst gezeichnete Büroklammer mit Augen auf einem Blatt Papier -->
+        <Border x:Name="Character" Width="92" Height="114" HorizontalAlignment="Right" Background="Transparent"
+                Cursor="Hand" ToolTip.Tip="Klick mich für einen Tipp. Ziehen verschiebt mich."
+                PointerPressed="CharacterPointerPressed" PointerMoved="CharacterPointerMoved"
+                PointerReleased="CharacterPointerReleased" PointerCaptureLost="CharacterCaptureLost">
+            <Border.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="_Tipp anzeigen" Click="NextTipClicked" />
+                    <MenuItem x:Name="AskMenuItem" Header="_Frag Chlämmerli …" Click="AskMenuClicked">
+                        <MenuItem.Icon>
+                            <Viewbox Width="16" Height="16">
+                                <Path Width="16" Height="16" Data="{StaticResource AskIconGeometry}" Stroke="{DynamicResource AccentText}"
+                                      StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
+                            </Viewbox>
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="_Animieren!" Click="AnimateClicked" />
+                    <Separator />
+                    <MenuItem Header="In den _Tray verstecken" Click="HideClicked" />
+                    <MenuItem Header="_Einstellungen …" Click="SettingsClicked" />
+                    <Separator />
+                    <MenuItem Header="_Beenden" Click="ExitClicked" />
+                </ContextMenu>
+            </Border.ContextMenu>
+            <!-- Unten ausgerichtet: Mit Hut wird die Figur höher und der Hut ragt in den Platz darüber. -->
+            <Canvas Width="92" Height="108" VerticalAlignment="Bottom" IsHitTestVisible="False">
+                <!-- Blatt Papier, auf dem die Klammer steht -->
+                <Path Data="M8,82 L80,76 L86,100 L12,106 Z" Fill="#FFFFF2" Stroke="#808080" StrokeThickness="1" />
+                <Path Data="M14,88 L80,82.5 M16,94 L82,88.5 M18,100 L84,94.5" Stroke="#7FA7D9" StrokeThickness="1" />
+                <Path Data="M24,80.5 L28,105" Stroke="#E7A0A0" StrokeThickness="1" />
+                <Ellipse Canvas.Left="26" Canvas.Top="95" Width="40" Height="7" Fill="#30000000" />
+
+                <!-- Saison: Dinge auf dem Blatt -->
+                <Canvas x:Name="Pumpkin" IsVisible="False">
+                    <Path Data="M70,80 Q71,76 74,75" Stroke="#558B2F" StrokeThickness="2" StrokeLineCap="Round" />
+                    <Ellipse Canvas.Left="62" Canvas.Top="80" Width="20" Height="15" Fill="#F57C00" Stroke="#BF360C" StrokeThickness="1" />
+                    <Path Data="M72,80.5 Q67,87.5 72,94.5 M72,80.5 Q77,87.5 72,94.5" Stroke="#BF360C" StrokeThickness="0.8" />
+                    <Path Data="M66,85 L68.5,84 L68,87 Z M78,85 L75.5,84 L76,87 Z M67,90 Q72,93 77,90 Q72,91.5 67,90 Z" Fill="#3E2723" />
+                </Canvas>
+                <Canvas x:Name="Confetti" IsVisible="False">
+                    <Rectangle Canvas.Left="6" Canvas.Top="40" Width="4" Height="2.5" Fill="#E53935"><Rectangle.RenderTransform><RotateTransform Angle="30" /></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Canvas.Left="14" Canvas.Top="22" Width="4" Height="2.5" Fill="#1E88E5"><Rectangle.RenderTransform><RotateTransform Angle="-20" /></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Canvas.Left="76" Canvas.Top="30" Width="4" Height="2.5" Fill="#FDD835"><Rectangle.RenderTransform><RotateTransform Angle="45" /></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Canvas.Left="82" Canvas.Top="54" Width="4" Height="2.5" Fill="#43A047"><Rectangle.RenderTransform><RotateTransform Angle="-35" /></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Canvas.Left="10" Canvas.Top="64" Width="4" Height="2.5" Fill="#8E24AA"><Rectangle.RenderTransform><RotateTransform Angle="60" /></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Canvas.Left="74" Canvas.Top="8" Width="4" Height="2.5" Fill="#E53935"><Rectangle.RenderTransform><RotateTransform Angle="-10" /></Rectangle.RenderTransform></Rectangle>
+                    <Ellipse Canvas.Left="80" Canvas.Top="18" Width="3" Height="3" Fill="#8E24AA" />
+                    <Ellipse Canvas.Left="4" Canvas.Top="52" Width="3" Height="3" Fill="#FDD835" />
+                    <Ellipse Canvas.Left="18" Canvas.Top="6" Width="3" Height="3" Fill="#43A047" />
+                    <Ellipse Canvas.Left="70" Canvas.Top="66" Width="3" Height="3" Fill="#1E88E5" />
+                </Canvas>
+
+                <!-- Klammer -->
+                <Canvas x:Name="ClipFigure" Canvas.Left="24" Canvas.Top="2" Width="44" Height="100" RenderTransformOrigin="50%,100%">
+                    <Canvas.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform />
+                            <RotateTransform />
+                            <TranslateTransform />
+                        </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <Path Stroke="#4A4F57" StrokeThickness="6" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="M14,74 L14,24 A8,8 0 0 1 30,24 L30,84 A13,13 0 0 1 4,84 L4,19 A18,18 0 0 1 40,19 L40,66" />
+                    <Path StrokeThickness="3.4" StrokeLineCap="Round" StrokeJoin="Round"
+                          Data="M14,74 L14,24 A8,8 0 0 1 30,24 L30,84 A13,13 0 0 1 4,84 L4,19 A18,18 0 0 1 40,19 L40,66">
+                        <Path.Stroke>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                <GradientStop Offset="0" Color="#F4F6F8" />
+                                <GradientStop Offset="0.5" Color="#B9C0C8" />
+                                <GradientStop Offset="1" Color="#E6E9ED" />
+                            </LinearGradientBrush>
+                        </Path.Stroke>
+                    </Path>
+
+                    <!-- Augen -->
+                    <Canvas x:Name="Eyes" Width="44" Height="60" RenderTransformOrigin="50%,58%">
+                        <Canvas.RenderTransform>
+                            <ScaleTransform />
+                        </Canvas.RenderTransform>
+                        <Ellipse Canvas.Left="4" Canvas.Top="26" Width="15" Height="18" Fill="#FFFFFF" Stroke="#1A1A1A" StrokeThickness="1.3" />
+                        <Ellipse Canvas.Left="23" Canvas.Top="26" Width="15" Height="18" Fill="#FFFFFF" Stroke="#1A1A1A" StrokeThickness="1.3" />
+                        <Canvas x:Name="Pupils">
+                            <Canvas.RenderTransform>
+                                <TranslateTransform />
+                            </Canvas.RenderTransform>
+                            <Ellipse Canvas.Left="10" Canvas.Top="33" Width="6" Height="7" Fill="#000000" />
+                            <Ellipse Canvas.Left="26" Canvas.Top="33" Width="6" Height="7" Fill="#000000" />
+                            <Ellipse Canvas.Left="12" Canvas.Top="34" Width="2" Height="2" Fill="#FFFFFF" />
+                            <Ellipse Canvas.Left="28" Canvas.Top="34" Width="2" Height="2" Fill="#FFFFFF" />
+                        </Canvas>
+                    </Canvas>
+
+                    <!-- Augenbrauen -->
+                    <Canvas x:Name="Brows">
+                        <Canvas.RenderTransform>
+                            <TranslateTransform />
+                        </Canvas.RenderTransform>
+                        <Path Data="M3,21 Q10,15 18,20" Stroke="#1A1A1A" StrokeThickness="2.6" StrokeLineCap="Round" />
+                        <Path Data="M24,20 Q32,15 39,21" Stroke="#1A1A1A" StrokeThickness="2.6" StrokeLineCap="Round" />
+                    </Canvas>
+
+                    <!-- Saison: auf dem Kopf (Koordinaten der Klammer, negative Werte ragen über den Kopf hinaus) -->
+                    <Canvas x:Name="ChristmasLights" IsVisible="False">
+                        <Path Data="M0,10 C-8,28 -4,48 22,54 C48,48 52,28 44,10" Stroke="#2E5E2E" StrokeThickness="1.3" />
+                        <Ellipse Classes="bulbA" Canvas.Left="-6.1" Canvas.Top="22.6" Fill="#E53935" />
+                        <Ellipse Classes="bulbB" Canvas.Left="-4.2" Canvas.Top="35.5" Fill="#FDD835" />
+                        <Ellipse Classes="bulbA" Canvas.Left="4" Canvas.Top="46.1" Fill="#1E88E5" />
+                        <Ellipse Classes="bulbB" Canvas.Left="19.5" Canvas.Top="53" Fill="#43A047" />
+                        <Ellipse Classes="bulbA" Canvas.Left="35" Canvas.Top="46.1" Fill="#E53935" />
+                        <Ellipse Classes="bulbB" Canvas.Left="43.2" Canvas.Top="35.5" Fill="#FDD835" />
+                        <Ellipse Classes="bulbA" Canvas.Left="45.1" Canvas.Top="22.6" Fill="#1E88E5" />
+                    </Canvas>
+                    <Canvas x:Name="ChristmasHat" IsVisible="False">
+                        <Path Data="M3,6 C5,-6 14,-14 26,-15 C38,-16 50,-8 56,6 C50,2 45,0 41,4 L41,6 Z" Stroke="#7A0A0A" StrokeThickness="1">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                    <GradientStop Offset="0" Color="#EF3B3B" />
+                                    <GradientStop Offset="1" Color="#A50E0E" />
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                        </Path>
+                        <Path Data="M-1,4 Q22,-2 45,4 L45,11 Q22,5 -1,11 Z" Fill="#FFFFFF" Stroke="#BDBDBD" StrokeThickness="1" />
+                        <Ellipse Canvas.Left="51" Canvas.Top="2" Width="10" Height="10" Fill="#FFFFFF" Stroke="#BDBDBD" StrokeThickness="1" />
+                    </Canvas>
+                    <Canvas x:Name="EasterEars" IsVisible="False">
+                        <Canvas RenderTransformOrigin="10,24">
+                            <Canvas.RenderTransform><RotateTransform Angle="-14" /></Canvas.RenderTransform>
+                            <Ellipse Canvas.Left="4" Canvas.Top="-18" Width="12" Height="27" Fill="#FAFAFA" Stroke="#9E9E9E" StrokeThickness="1.2" />
+                            <Ellipse Canvas.Left="7.5" Canvas.Top="-13" Width="5" Height="17" Fill="#F8BBD0" />
+                        </Canvas>
+                        <Canvas RenderTransformOrigin="34,24">
+                            <Canvas.RenderTransform><RotateTransform Angle="12" /></Canvas.RenderTransform>
+                            <Ellipse Canvas.Left="28" Canvas.Top="-18" Width="12" Height="27" Fill="#FAFAFA" Stroke="#9E9E9E" StrokeThickness="1.2" />
+                            <Ellipse Canvas.Left="31.5" Canvas.Top="-13" Width="5" Height="17" Fill="#F8BBD0" />
+                        </Canvas>
+                    </Canvas>
+                    <Canvas x:Name="HalloweenHat" IsVisible="False">
+                        <Ellipse Canvas.Left="-7" Canvas.Top="2" Width="58" Height="9" Fill="#2B1B3D" Stroke="#140C1E" StrokeThickness="1" />
+                        <Path Data="M8,6 C12,-2 15,-9 20,-14 C24,-18 30,-17 33,-13 C29,-13 27,-9 29,-3 L36,6 Z" Fill="#3A2452" Stroke="#140C1E" StrokeThickness="1" />
+                        <Path Data="M9.5,2 L34,2 L35.5,5.5 L8.5,5.5 Z" Fill="#FF8F00" />
+                    </Canvas>
+                    <Canvas x:Name="PartyHat" IsVisible="False">
+                        <Path Data="M9,7 L24,-14 L37,7 Q23,10 9,7 Z" Stroke="#4A148C" StrokeThickness="1">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="5,5" SpreadMethod="Repeat">
+                                    <GradientStop Offset="0" Color="#8E24AA" />
+                                    <GradientStop Offset="0.5" Color="#8E24AA" />
+                                    <GradientStop Offset="0.5" Color="#FFCA28" />
+                                    <GradientStop Offset="1" Color="#FFCA28" />
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                        </Path>
+                        <Ellipse Canvas.Left="20" Canvas.Top="-18" Width="8" Height="8" Fill="#E53935" />
+                    </Canvas>
+                </Canvas>
+            </Canvas>
+        </Border>
+    </StackPanel>
+</Window>

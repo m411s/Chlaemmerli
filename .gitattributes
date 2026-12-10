@@ -1,0 +1,7 @@
+# Im Repository LF, im Arbeitsordner CRLF – unabhängig von core.autocrlf.
+* text=auto eol=crlf
+
+*.png binary
+*.ico binary
+*.ttf binary
+build/appimage/runtime-x86_64 binary

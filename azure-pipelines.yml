@@ -1,0 +1,42 @@
+trigger:
+  batch: true
+  branches:
+    include:
+      - main
+      - develop
+
+# Der Agent-Pool steht nicht hier, sondern als Pipeline-Variable «WindowsPool» in Azure DevOps.
+pool:
+  name: $(WindowsPool)
+  demands:
+    - Agent.OS -equals Windows_NT
+
+steps:
+  - checkout: self
+    clean: true
+
+  - task: UseDotNet@2
+    displayName: .NET 11 SDK bereitstellen
+    inputs:
+      packageType: sdk
+      useGlobalJson: true
+      workingDirectory: $(Build.SourcesDirectory)
+
+  - script: dotnet test tests\Chlaemmerli.Tests\Chlaemmerli.Tests.csproj --configuration Release
+    displayName: .NET-Regressionstests
+    workingDirectory: $(Build.SourcesDirectory)
+
+  # PowerShell 7, weil das Linux-Paket ein tar-Archiv mit Ausführungsrechten braucht.
+  - task: PowerShell@2
+    displayName: Avalonia-App für Windows x64 und Linux x64 bauen und verpacken
+    inputs:
+      targetType: filePath
+      filePath: $(Build.SourcesDirectory)/Publish.ps1
+      arguments: -OutputDirectory "$(Build.ArtifactStagingDirectory)" -Runtime all
+      pwsh: true
+
+  - task: PublishBuildArtifacts@1
+    displayName: Pakete veröffentlichen
+    inputs:
+      PathtoPublish: $(Build.ArtifactStagingDirectory)
+      ArtifactName: Chlaemmerli

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Version>0.12.0</Version>
+    <ApplicationIcon>Assets/Chlaemmerli.ico</ApplicationIcon>
+    <Product>Chlämmerli</Product>
+    <AssemblyTitle>Chlämmerli</AssemblyTitle>
+    <Copyright>Copyright (c) 2026 m411s</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <AvaloniaVersion>12.1.6</AvaloniaVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Chlaemmerli.Tests" />
+    <!-- Vorgabe für den Team-Ordner, von Deploy.ps1 über Publish.ps1 -TeamDirectory gesetzt (siehe AppSettings.DefaultTeamDirectory). -->
+    <AssemblyMetadata Include="DefaultTeamDirectory" Value="$(DefaultTeamDirectory)" Condition="'$(DefaultTeamDirectory)' != ''" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <!-- Chlämmerli AI: lokales Sprachmodell über llama.cpp, nur CPU. -->
+    <PackageReference Include="LLamaSharp" Version="0.30.0" />
+    <!-- Ohne «build»: Die nativen Dateien landen nicht lose neben der EXE, sondern als ZIP in der App (siehe unten). -->
+    <PackageReference Include="LLamaSharp.Backend.Cpu" Version="0.30.0" ExcludeAssets="build" GeneratePathProperty="true" />
+    <Using Include="Chlaemmerli.Content" />
+    <!-- Bärndütsch und Seislerdütsch neben dem hochdeutschen Text, siehe Content/Texts.cs. -->
+    <EmbeddedResource Include="Content/Mundart.json" LogicalName="Chlaemmerli.Mundart.json" />
+    <AvaloniaResource Include="Assets/Chlaemmerli.ico" />
+    <AvaloniaResource Include="Assets/Chlaemmerli.png" />
+    <AvaloniaResource Include="Assets/ChlaemmerliAI-Logo.png" />
+    <AvaloniaResource Include="Assets/ChlaemmerliAI-Logo-Dark.png" />
+  </ItemGroup>
+
+  <!--
+    Die nativen llama.cpp-Bibliotheken des Zielsystems (alle AVX-Stufen) als eingebettetes ZIP.
+    LlamaRuntime entpackt es beim ersten «Frag Chlämmerli» nach %LOCALAPPDATA%. So bleibt die Verteilung eine einzelne Datei.
+  -->
+  <Target Name="EmbedLlamaRuntime" BeforeTargets="PrepareForBuild">
+    <!-- Erst hier im Target: IntermediateOutputPath (obj\…) ist beim Lesen der Projektdatei noch leer. -->
+    <PropertyGroup>
+      <LlamaRuntimeRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</LlamaRuntimeRid>
+      <LlamaRuntimeRid Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</LlamaRuntimeRid>
+      <LlamaRuntimeSource>$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(LlamaRuntimeRid)/native</LlamaRuntimeSource>
+      <LlamaRuntimeZip>$(ProjectDir)$(IntermediateOutputPath)llama-runtime-$(LlamaRuntimeRid).zip</LlamaRuntimeZip>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(LlamaRuntimeSource)')" Text="llama.cpp für $(LlamaRuntimeRid) fehlt in $(LlamaRuntimeSource)." />
+    <MakeDir Directories="$(ProjectDir)$(IntermediateOutputPath)" />
+    <ZipDirectory SourceDirectory="$(LlamaRuntimeSource)" DestinationFile="$(LlamaRuntimeZip)" Overwrite="true"
+                  Condition="!Exists('$(LlamaRuntimeZip)')" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(LlamaRuntimeZip)" LogicalName="Chlaemmerli.llama-runtime.zip" />
+    </ItemGroup>
+  </Target>
+</Project>

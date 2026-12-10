@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories:
+      - /src/Chlaemmerli
+      - /tests/Chlaemmerli.Tests
+      - /build/AppImageBuilder
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      # Routine-Updates in einem PR bündeln; Major-Versionen bekommen weiterhin einen eigenen.
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+      # Avalonia-Pakete immer gemeinsam aktualisieren.
+      avalonia:
+        patterns: ["Avalonia*"]
+      llamasharp:
+        patterns: ["LLamaSharp*"]
