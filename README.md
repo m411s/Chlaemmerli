@@ -2,6 +2,11 @@
 
 Eine Büroklammer für den Desktop, die dir in regelmässigen Abständen Tipps rund um Software-Entwicklung gibt – zu Git, Tests, Clean Code, .NET, Debugging und Zusammenarbeit. Dazwischen erzählt sie Witze und Sprüche. Die App läuft im Hintergrund mit einem Symbol im Tray, unter Windows und Linux. Gebaut mit Avalonia und .NET 11.
 
+<p>
+  <img src="docs/images/tipp.png" alt="Chlämmerli zeigt eine Merge-Weisheit in der Sprechblase" width="278">
+  <img src="docs/images/frag-chlaemmerli.png" alt="Frag Chlämmerli beantwortet die Frage, was ein Merge-Konflikt ist" width="278">
+</p>
+
 Bis Version 0.10 hiess die App «Clippy». Beim ersten Start übernimmt Chlämmerli Einstellungen, Log, Sprachmodell und Autostart der alten Version (siehe [LegacyMigration.cs](src/Chlaemmerli/LegacyMigration.cs)).
 
 ## Bedienung
