@@ -121,9 +121,9 @@ public class BreakTests
             .ToList();
         Assert.InRange(values.Max(), 1.05, 1.08);
         Assert.Equal(1, values.Last());
-        // Die stehende Animation hätte Vorrang vor Werten von Hand.
+        // Die stehenden Animationen hätten Vorrang vor Werten von Hand. In der App kommt das Strecken erst nach dem Hüpfer.
         window.Classes.Remove("stretch");
-        Dispatcher.UIThread.RunJobs();
+        StopHop(window);
         scale.ScaleY = values.Max();
         scale.ScaleX = 0.93;
         Capture(window, "break-stretch");
@@ -146,6 +146,7 @@ public class BreakTests
         var window = new AssistantWindow { StartsAtTop = true };
         window.Say(new Message(MessageKind.Tip, "Pause", "Streck dich!"), TimeSpan.Zero);
         Dispatcher.UIThread.RunJobs();
+        StopHop(window);
         var figure = window.FindControl<Canvas>("ClipFigure")!;
         var scale = (ScaleTransform)((TransformGroup)figure.RenderTransform!).Children[0];
         scale.ScaleY = 1.08;
@@ -154,6 +155,19 @@ public class BreakTests
         // Kleine Toleranz: Die Transformationen ergeben etwa -5e-15 statt genau 0.
         Assert.True(head.Y >= -1e-6, $"Der Kopf bleibt im Fenster (y = {head.Y}).");
         window.Close();
+    }
+
+    /// <summary>
+    /// Beendet den Hüpfer nach einer neuen Nachricht. Auf langsamen Runnern läuft er sonst noch und hebt die Figur
+    /// zusätzlich zum Strecken um bis zu 6 Pixel an.
+    /// </summary>
+    private static void StopHop(Window window)
+    {
+        window.Classes.Remove("attention");
+        Dispatcher.UIThread.RunJobs();
+        var figure = window.FindControl<Canvas>("ClipFigure")!;
+        ((TranslateTransform)((TransformGroup)figure.RenderTransform!).Children[2]).Y = 0;
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static void Capture(Window window, string name)
