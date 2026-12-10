@@ -93,7 +93,9 @@ Im **Team-Ordner** liest Chlämmerli alle fünf Minuten die Datei `tips.json` mi
 
 Im selben Ordner schaut Chlämmerli eine Minute nach dem Start und danach alle vier Stunden nach einem neueren Versionsordner, wie ihn `Deploy.ps1` anlegt. Gibt es einen, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli beendet sich dann und startet die neue Version. Mit eingeschaltetem Autostart ersetzt sie dabei die lokale Kopie. Jede Version bietet Chlämmerli nur einmal von selbst an, **Nach Updates suchen** im Tray-Menü fragt jederzeit nach.
 
-Ist der Team-Ordner leer oder nicht erreichbar, läuft Chlämmerli ohne Team-Tipps und ohne Update-Hinweis.
+Ist der Team-Ordner nicht erreichbar, läuft Chlämmerli ohne Team-Tipps und ohne Update-Hinweis.
+
+Ist kein Team-Ordner eingetragen, etwa bei den Paketen aus den [GitHub-Releases](https://github.com/m411s/Chlaemmerli/releases), fragt Chlämmerli zu denselben Zeiten GitHub nach dem neuesten Release (`api.github.com`, Vorabversionen zählen nicht). Gibt es ein neueres, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli lädt dann das Paket für sein System (Windows-EXE, AppImage oder unter Linux sonst die Programmdatei aus dem tar-Archiv), prüft es gegen `SHA256SUMS.txt` aus demselben Release und ersetzt die eigene Programmdatei an Ort und Stelle. Die alte bleibt bis zum nächsten Start als `.old` daneben. Klappt etwas nicht, bleibt alles, wie es war, und die Blase verlinkt die Download-Seite. Ohne Schreibrecht im Ordner der Programmdatei geht es nur von Hand. **Auf neue Versionen hinweisen** schaltet auch diese Abfrage aus.
 
 ### Chlämmerli AI (Prototyp)
 

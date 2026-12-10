@@ -108,4 +108,15 @@ public sealed class LocalInstallTests : IDisposable
         install.Uninstall(install.ExecutablePath);
         Assert.True(File.Exists(install.ExecutablePath));
     }
+
+    [Fact]
+    public void Install_FromTheLocalCopyItself_RecordsTheNewVersion()
+    {
+        install.Install(Release("0.12.0"), new Version(0, 12, 0));
+        // Ein Update von GitHub ersetzt die lokale Kopie an Ort und Stelle, dann startet sie neu.
+        File.WriteAllText(install.ExecutablePath, "Chlaemmerli 0.13.0");
+        Assert.Equal(install.ExecutablePath, install.Install(install.ExecutablePath, new Version(0, 13, 0)));
+        Assert.Equal(new Version(0, 13, 0), install.InstalledVersion);
+        Assert.Equal("Chlaemmerli 0.13.0", File.ReadAllText(install.ExecutablePath));
+    }
 }

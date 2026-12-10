@@ -12,6 +12,7 @@ internal static class Program
     {
         // Nach «Jetzt aktualisieren» zuerst warten, bis die alte Version beendet ist.
         Settings.UpdateCheck.WaitForPreviousInstance(args);
+        Settings.GitHubUpdate.DeleteLeftovers(Settings.Autostart.ExecutablePath);
         var instanceName = AppFolders.Name + "." + Environment.UserName;
         using var mutex = new Mutex(true, instanceName, out var ownsMutex);
         if (!ownsMutex)

@@ -61,7 +61,7 @@ Die Workflows in [.github/workflows](../.github/workflows) bauen ohne Team-Ordne
 | [Bump version and release](../.github/workflows/bump-version.yml) | von Hand im Reiter **Actions** | erhöht `<Version>` in `Chlaemmerli.csproj` (patch, minor oder major), committet auf `main` und veröffentlicht |
 | [Auto release](../.github/workflows/auto-release.yml) | Push auf `main`, der `Chlaemmerli.csproj` ändert | veröffentlicht, wenn es für die `<Version>` noch kein Tag gibt |
 
-Ein Release geht also auf drei Wegen: **Bump version and release** starten, `<Version>` selbst erhöhen und auf `main` pushen, oder ein Tag `v<Version>` pushen. Tag und `<Version>` müssen übereinstimmen, sonst bricht der Workflow ab. Versionen mit Bindestrich (`1.0.0-beta.1`) erscheinen als Vorabversion. Der Text über den Änderungen steht in [release-notes.md](../.github/release-notes.md).
+Ein Release geht also auf drei Wegen: **Bump version and release** starten, `<Version>` selbst erhöhen und auf `main` pushen, oder ein Tag `v<Version>` pushen. Tag und `<Version>` müssen übereinstimmen, sonst bricht der Workflow ab. Versionen mit Bindestrich (`1.0.0-beta.1`) erscheinen als Vorabversion. Der Text über den Änderungen steht in [release-notes.md](../.github/release-notes.md). Installationen ohne Team-Ordner finden neue Releases von selbst und aktualisieren sich daraus (siehe [Team-Tipps und Updates](../README.md#team-tipps-und-updates)). Die Dateinamen der Pakete und `SHA256SUMS.txt` gehören deshalb zur Schnittstelle: [GitHubUpdate.cs](../src/Chlaemmerli/Settings/GitHubUpdate.cs) sucht genau diese Namen.
 
 ## Azure DevOps
 

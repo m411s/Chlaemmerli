@@ -49,6 +49,7 @@ public sealed class App : Application
     private DateTime? activeSince = DateTime.Now;
     private readonly BreakCoach breakCoach = new(Random.Shared);
     private Version? offeredUpdate;
+    private bool updating;
     private AppSettings settings = new();
     private AssistantWindow? assistant;
     private SettingsWindow? settingsWindow;
@@ -670,8 +671,8 @@ public sealed class App : Application
         var directory = settings.TeamDirectory;
         if (string.IsNullOrWhiteSpace(directory))
         {
-            if (manual)
-                Say(new Message(MessageKind.Tip, "Kein Team-Ordner", "Trag in den Einstellungen einen Team-Ordner ein. Dort suche ich nach neuen Versionen."));
+            // Ohne Team-Ordner kommen Updates aus den GitHub-Releases.
+            CheckForGitHubUpdate(manual);
             return;
         }
         // Das Netzlaufwerk kann hängen, also nicht im UI-Thread suchen.
@@ -679,22 +680,96 @@ public sealed class App : Application
         if (update is null)
         {
             if (manual)
-                Say(new Message(MessageKind.Tip, "Alles aktuell",
-                    Texts.F("Du hast die neueste Version {0}. Ich bin so frisch, wie eine Büroklammer nur sein kann.", DisplayVersion)));
+                SayUpToDate();
             return;
         }
-        if (!manual && update.Version == offeredUpdate)
+        OfferUpdate(update.Version, manual, new BubbleAction(Texts.L("Jetzt aktualisieren"), () => ApplyUpdate(update)));
+    }
+
+    private async void CheckForGitHubUpdate(bool manual)
+    {
+        // Unter «dotnet run» gibt es keine Programmdatei zum Ersetzen, dann nur den Hinweis mit Link.
+        var kind = GitHubUpdate.CurrentKind;
+        GitHubRelease? release;
+        try
+        {
+            release = await GitHubUpdate.FindNewerAsync(LocalInstall.CurrentVersion, kind ?? PackageKind.WindowsExe);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            Diagnostics.Write("Update", error.Message);
+            if (manual)
+                Say(new Message(MessageKind.Tip, "Hoppla!", Texts.F("Ich erreiche GitHub gerade nicht: {0}", error.Message)));
             return;
-        offeredUpdate = update.Version;
+        }
+        if (release is null)
+        {
+            if (manual)
+                SayUpToDate();
+            return;
+        }
+        OfferUpdate(release.Version, manual, kind is { } package
+            ? new BubbleAction(Texts.L("Jetzt aktualisieren"), () => ApplyGitHubUpdate(release, package))
+            : new BubbleAction(Texts.L("Zur Download-Seite"), OpenReleasesPage));
+    }
+
+    private void SayUpToDate() => Say(new Message(MessageKind.Tip, "Alles aktuell",
+        Texts.F("Du hast die neueste Version {0}. Ich bin so frisch, wie eine Büroklammer nur sein kann.", DisplayVersion)));
+
+    /// <summary>Jede Version bietet Chlämmerli nur einmal von selbst an, «Nach Updates suchen» immer.</summary>
+    private void OfferUpdate(Version version, bool manual, BubbleAction action)
+    {
+        if (!manual && version == offeredUpdate)
+            return;
+        offeredUpdate = version;
         void Offer() => Say(
             new Message(MessageKind.Tip, "Neue Version!",
-                Texts.F("Chlämmerli {0} ist da (du hast {1}). Soll ich mich kurz neu starten?", update.Version.ToString(3), DisplayVersion)),
-            action: new BubbleAction(Texts.L("Jetzt aktualisieren"), () => ApplyUpdate(update)),
+                Texts.F("Chlämmerli {0} ist da (du hast {1}). Soll ich mich kurz neu starten?", version.ToString(3), DisplayVersion)),
+            action: action,
             closeLabel: Texts.L("Später"));
         if (manual)
             Offer();
         else
             ShowAutomatically(Offer);
+    }
+
+    private async void ApplyGitHubUpdate(GitHubRelease release, PackageKind kind)
+    {
+        if (updating)
+            return;
+        updating = true;
+        Say(new Message(MessageKind.Tip, "Neue Version!",
+            Texts.F("Ich lade Chlämmerli {0} herunter und starte danach kurz neu.", release.Version.ToString(3))));
+        try
+        {
+            var executable = Autostart.ExecutablePath;
+            await Task.Run(() => GitHubUpdate.InstallAsync(release, executable, kind));
+            UpdateCheck.Launch(new AvailableUpdate(release.Version, executable));
+            Exit();
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or InvalidDataException
+                                          or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Diagnostics.Write("Update", error.ToString());
+            Say(new Message(MessageKind.Tip, "Hoppla!", Texts.F("Das Update hat nicht geklappt: {0}", error.Message)),
+                action: new BubbleAction(Texts.L("Zur Download-Seite"), OpenReleasesPage));
+        }
+        finally
+        {
+            updating = false;
+        }
+    }
+
+    private static void OpenReleasesPage()
+    {
+        try
+        {
+            using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GitHubUpdate.ReleasesPage.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Diagnostics.Write("Update", error.Message);
+        }
     }
 
     private void ApplyUpdate(AvailableUpdate update)

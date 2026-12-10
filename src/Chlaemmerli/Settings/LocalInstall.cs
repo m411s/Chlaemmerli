@@ -60,7 +60,12 @@ public sealed class LocalInstall(string directory)
     public string Install(string source, Version sourceVersion)
     {
         if (!NeedsCopy(source, ExecutablePath, sourceVersion, InstalledVersion))
+        {
+            // Ein Update von GitHub ersetzt die lokale Kopie an Ort und Stelle. Dann stimmt nur noch version.txt nicht.
+            if (SamePath(source, ExecutablePath) && InstalledVersion is { } installed && installed != sourceVersion)
+                RecordVersion(sourceVersion);
             return ExecutablePath;
+        }
 
         System.IO.Directory.CreateDirectory(directory);
         var temp = ExecutablePath + ".new";
@@ -79,6 +84,18 @@ public sealed class LocalInstall(string directory)
             if (File.Exists(ExecutablePath))
                 return ExecutablePath;
             throw;
+        }
+    }
+
+    private void RecordVersion(Version version)
+    {
+        try
+        {
+            File.WriteAllText(VersionFile, version.ToString());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.Write("Installation", error.Message);
         }
     }
 
