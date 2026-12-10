@@ -129,7 +129,8 @@ public class BreakTests
         Capture(window, "break-stretch");
         var figure = window.FindControl<Canvas>("ClipFigure")!;
         var head = figure.TranslatePoint(new Avalonia.Point(figure.Bounds.Width / 2, -3), window)!.Value;
-        Assert.True(head.Y >= 0, $"Der Kopf bleibt im Fenster (y = {head.Y}).");
+        // Kleine Toleranz: Die Transformationen ergeben etwa -5e-15 statt genau 0.
+        Assert.True(head.Y >= -1e-6, $"Der Kopf bleibt im Fenster (y = {head.Y}).");
         scale.ScaleY = scale.ScaleX = 1;
 
         snooze.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -150,7 +151,8 @@ public class BreakTests
         scale.ScaleY = 1.08;
         Dispatcher.UIThread.RunJobs();
         var head = figure.TranslatePoint(new Point(figure.Bounds.Width / 2, -3), window)!.Value;
-        Assert.True(head.Y >= 0, $"Der Kopf bleibt im Fenster (y = {head.Y}).");
+        // Kleine Toleranz: Die Transformationen ergeben etwa -5e-15 statt genau 0.
+        Assert.True(head.Y >= -1e-6, $"Der Kopf bleibt im Fenster (y = {head.Y}).");
         window.Close();
     }
 
