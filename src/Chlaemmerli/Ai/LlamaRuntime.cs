@@ -8,7 +8,8 @@ namespace Chlaemmerli.Ai;
 
 /// <summary>
 /// Die nativen llama.cpp-Bibliotheken stecken als ZIP in der App. Beim ersten Gebrauch werden sie nach
-/// <c>%LOCALAPPDATA%\Chlaemmerli\ai\llama-&lt;Prüfsumme&gt;</c> entpackt, und LLamaSharp lädt die passende AVX-Stufe von dort.
+/// <c>%LOCALAPPDATA%\Chlaemmerli\ai\llama-&lt;Prüfsumme&gt;</c> entpackt (macOS: <c>~/Library/Application Support/Chlaemmerli/ai</c>),
+/// und LLamaSharp lädt die passende AVX-Stufe von dort.
 /// </summary>
 internal static class LlamaRuntime
 {
@@ -100,10 +101,23 @@ internal static class LlamaRuntime
     }
 
     private static (string Llama, string Mtmd) LibraryNames() =>
-        OperatingSystem.IsWindows() ? ("llama.dll", "mtmd.dll") : ("libllama.so", "libmtmd.so");
+        OperatingSystem.IsWindows() ? ("llama.dll", "mtmd.dll")
+        : OperatingSystem.IsMacOS() ? ("libllama.dylib", "libmtmd.dylib")
+        : ("libllama.so", "libmtmd.so");
 
-    /// <summary>AVX-Stufen, die dieser Prozessor kann, die beste zuerst. «noavx» geht immer.</summary>
-    internal static IReadOnlyList<string> SupportedLevels()
+    /// <summary>
+    /// Unterordner, die für diesen Prozessor in Frage kommen, der beste zuerst. Windows und Linux: AVX-Stufen, «noavx» geht
+    /// immer. macOS hat keine Stufen, die Bibliotheken liegen direkt im Ordner («»). Für Intel gibt es zusätzlich eine
+    /// Fassung ohne AVX («rosetta2»), für ältere Prozessoren und für Rosetta.
+    /// </summary>
+    internal static IReadOnlyList<string> SupportedLevels() =>
+        OperatingSystem.IsMacOS()
+            ? MacLevels(RuntimeInformation.ProcessArchitecture == Architecture.X64 && !Avx2.IsSupported)
+            : AvxLevels();
+
+    internal static IReadOnlyList<string> MacLevels(bool intelWithoutAvx2) => intelWithoutAvx2 ? ["rosetta2", ""] : [""];
+
+    private static List<string> AvxLevels()
     {
         var levels = new List<string>();
         if (Avx512F.IsSupported)
@@ -116,11 +130,11 @@ internal static class LlamaRuntime
         return levels;
     }
 
-    /// <summary>Erster Unterordner aus <paramref name="levels"/>, der eine llama-Bibliothek enthält.</summary>
+    /// <summary>Erster Unterordner aus <paramref name="levels"/>, der eine llama-Bibliothek enthält. «» ist der Ordner selbst.</summary>
     internal static string? PickVariant(string directory, IEnumerable<string> levels)
     {
         var (llama, _) = LibraryNames();
-        return levels.Select(level => Path.Combine(directory, level))
+        return levels.Select(level => level.Length == 0 ? directory : Path.Combine(directory, level))
             .FirstOrDefault(candidate => File.Exists(Path.Combine(candidate, llama)));
     }
 }

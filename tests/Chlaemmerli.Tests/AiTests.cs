@@ -288,7 +288,7 @@ public sealed class AiTests : IDisposable
     [Fact]
     public void LlamaRuntime_PicksTheBestAvailableVariant()
     {
-        var library = OperatingSystem.IsWindows() ? "llama.dll" : "libllama.so";
+        var library = OperatingSystem.IsWindows() ? "llama.dll" : OperatingSystem.IsMacOS() ? "libllama.dylib" : "libllama.so";
         foreach (var level in new[] { "avx", "noavx" })
         {
             Directory.CreateDirectory(Path.Combine(directory, level));
@@ -297,7 +297,21 @@ public sealed class AiTests : IDisposable
         Assert.Equal(Path.Combine(directory, "avx"), LlamaRuntime.PickVariant(directory, ["avx512", "avx2", "avx", "noavx"]));
         Assert.Equal(Path.Combine(directory, "noavx"), LlamaRuntime.PickVariant(directory, ["noavx"]));
         Assert.Null(LlamaRuntime.PickVariant(directory, ["avx2"]));
-        Assert.Equal("noavx", LlamaRuntime.SupportedLevels()[^1]);
+        if (!OperatingSystem.IsMacOS())
+            Assert.Equal("noavx", LlamaRuntime.SupportedLevels()[^1]);
+    }
+
+    [Fact]
+    public void LlamaRuntime_OnMacOS_UsesTheFolderItself()
+    {
+        var library = OperatingSystem.IsWindows() ? "llama.dll" : OperatingSystem.IsMacOS() ? "libllama.dylib" : "libllama.so";
+        Directory.CreateDirectory(Path.Combine(directory, "rosetta2"));
+        File.WriteAllText(Path.Combine(directory, library), "");
+        Assert.Equal(directory, LlamaRuntime.PickVariant(directory, LlamaRuntime.MacLevels(intelWithoutAvx2: false)));
+        // Ohne AVX2 die Fassung für Rosetta, solange sie da ist.
+        Assert.Equal(directory, LlamaRuntime.PickVariant(directory, LlamaRuntime.MacLevels(intelWithoutAvx2: true)));
+        File.WriteAllText(Path.Combine(directory, "rosetta2", library), "");
+        Assert.Equal(Path.Combine(directory, "rosetta2"), LlamaRuntime.PickVariant(directory, LlamaRuntime.MacLevels(intelWithoutAvx2: true)));
     }
 
     [Fact]

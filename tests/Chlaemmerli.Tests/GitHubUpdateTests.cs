@@ -35,7 +35,8 @@ public sealed class GitHubUpdateTests : IDisposable
             prerelease,
             draft,
             assets = (assets.Length > 0 ? assets : ["Chlaemmerli-0.13.0-win-x64.exe", "Chlaemmerli-0.13.0-x86_64.AppImage",
-                    "Chlaemmerli-0.13.0-linux-x64.tar.gz", "SHA256SUMS.txt"])
+                    "Chlaemmerli-0.13.0-linux-x64.tar.gz", "Chlaemmerli-0.13.0-osx-arm64.zip", "Chlaemmerli-0.13.0-osx-x64.zip",
+                    "SHA256SUMS.txt"])
                 .Select(name => new { name, browser_download_url = Download + name })
         });
 
@@ -49,6 +50,8 @@ public sealed class GitHubUpdateTests : IDisposable
     [InlineData(PackageKind.WindowsExe, "Chlaemmerli-0.13.0-win-x64.exe")]
     [InlineData(PackageKind.AppImage, "Chlaemmerli-0.13.0-x86_64.AppImage")]
     [InlineData(PackageKind.LinuxTar, "Chlaemmerli-0.13.0-linux-x64.tar.gz")]
+    [InlineData(PackageKind.MacAppArm64, "Chlaemmerli-0.13.0-osx-arm64.zip")]
+    [InlineData(PackageKind.MacAppX64, "Chlaemmerli-0.13.0-osx-x64.zip")]
     public void Parse_PicksThePackageForThisSystem(PackageKind kind, string package)
     {
         var release = Parse(ReleaseJson(), kind)!;
@@ -149,6 +152,31 @@ public sealed class GitHubUpdateTests : IDisposable
         await GitHubUpdate.InstallAsync(release, executable, PackageKind.LinuxTar, new HttpClient(Server(release.PackageName, archive.ToArray())));
 
         Assert.Equal("neu aus tar", File.ReadAllText(executable));
+    }
+
+    [Fact]
+    public async Task Install_FromMacZip_TakesTheExecutableFromTheBundle()
+    {
+        var archive = new MemoryStream();
+        using (var zip = new ZipArchive(archive, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            await using (var plist = zip.CreateEntry("Chlaemmerli.app/Contents/Info.plist").Open())
+                plist.Write("<plist/>"u8);
+            await using (var exe = zip.CreateEntry("Chlaemmerli.app/Contents/MacOS/Chlaemmerli").Open())
+                exe.Write("neu aus zip"u8);
+        }
+        var release = Parse(ReleaseJson(), PackageKind.MacAppArm64)!;
+        await GitHubUpdate.InstallAsync(release, executable, PackageKind.MacAppArm64, new HttpClient(Server(release.PackageName, archive.ToArray())));
+
+        Assert.Equal("neu aus zip", File.ReadAllText(executable));
+    }
+
+    [Fact]
+    public void BundleOf_FindsTheAppAroundTheExecutable()
+    {
+        Assert.Equal(Path.GetFullPath("/Applications/Chlaemmerli.app"),
+            GitHubUpdate.BundleOf("/Applications/Chlaemmerli.app/Contents/MacOS/Chlaemmerli"));
+        Assert.Null(GitHubUpdate.BundleOf("/Users/me/Library/Application Support/Programs/Chlaemmerli/Chlaemmerli"));
     }
 
     [Fact]

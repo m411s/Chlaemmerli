@@ -36,6 +36,15 @@ public class AutostartTests
         Assert.StartsWith("[Desktop Entry]", entry);
     }
 
+    [Fact]
+    public void MacLaunchAgent_RunsTheExecutableAtLogin()
+    {
+        var plist = System.Xml.Linq.XDocument.Parse(Autostart.MacLaunchAgent("/Users/me/A & B/Chlaemmerli"));
+        var strings = plist.Descendants("array").Single().Elements("string").Select(e => e.Value).ToList();
+        Assert.Equal(["/Users/me/A & B/Chlaemmerli", Autostart.Argument], strings);
+        Assert.Contains(plist.Descendants("key"), key => key.Value == "RunAtLoad");
+    }
+
     [Theory]
     [InlineData("/opt/a\"b", "\"/opt/a\\\"b\"")]
     [InlineData("/opt/$HOME", "\"/opt/\\$HOME\"")]

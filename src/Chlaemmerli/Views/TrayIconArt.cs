@@ -20,7 +20,7 @@ internal static class TrayIconArt
 
     /// <summary>
     /// Unter Linux bekommt die Leiste ein einziges Bild und bringt es selbst auf ihre Grösse (16–24 px, bei HiDPI doppelt).
-    /// 32 px lassen sich dafür sauber verkleinern.
+    /// 32 px lassen sich dafür sauber verkleinern. Die Menüleiste von macOS nimmt dasselbe Bild.
     /// </summary>
     internal const int LinuxSize = 32;
 

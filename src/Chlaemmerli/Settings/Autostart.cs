@@ -6,7 +6,7 @@ namespace Chlaemmerli.Settings;
 
 /// <summary>
 /// Startet Chlämmerli bei der Anmeldung – über den Mechanismus des jeweiligen Betriebssystems:
-/// Windows: HKCU\…\Run, Linux: XDG-Autostart (~/.config/autostart).
+/// Windows: HKCU\…\Run, Linux: XDG-Autostart (~/.config/autostart), macOS: LaunchAgent (~/Library/LaunchAgents).
 /// </summary>
 public static class Autostart
 {
@@ -14,8 +14,11 @@ public static class Autostart
     internal const string WindowsRunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     internal const string WindowsValueName = "Chlaemmerli";
 
-    /// <summary>Nur die veröffentlichte Einzeldatei unter Windows oder Linux lässt sich für den Autostart einrichten.</summary>
-    public static bool IsSupported => (OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) && LocalInstall.IsSingleFileApp;
+    /// <summary>Nur die veröffentlichte Einzeldatei unter Windows, Linux oder macOS lässt sich für den Autostart einrichten.</summary>
+    public static bool IsSupported =>
+        (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && LocalInstall.IsSingleFileApp;
+
+    internal const string MacLabel = "ch.chlaemmerli.app";
 
     /// <summary>
     /// Pfad der laufenden Programmdatei, etwa auf der Dateifreigabe. In einem AppImage zeigt ProcessPath in den
@@ -34,6 +37,8 @@ public static class Autostart
             return ReadWindowsCommand() is not null;
         if (OperatingSystem.IsLinux())
             return File.Exists(LinuxDesktopPath);
+        if (OperatingSystem.IsMacOS())
+            return File.Exists(MacLaunchAgentPath);
         return false;
     }
 
@@ -44,7 +49,7 @@ public static class Autostart
     public static void SetEnabled(bool enabled)
     {
         if (!IsSupported)
-            throw new PlatformNotSupportedException(Texts.L("Autostart geht nur mit der veröffentlichten App unter Windows oder Linux."));
+            throw new PlatformNotSupportedException(Texts.L("Autostart geht nur mit der veröffentlichten App unter Windows, Linux oder macOS."));
         var install = new LocalInstall();
         if (enabled)
         {
@@ -98,6 +103,34 @@ public static class Autostart
 
         """;
 
+    internal static string MacLaunchAgentPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "LaunchAgents", MacLabel + ".plist");
+
+    /// <summary>
+    /// launchd startet die Programmdatei bei der Anmeldung. Die lokale Kopie liegt ohne .app-Bündel da; das Symbol im Dock
+    /// blendet Chlämmerli selbst aus (siehe Program.BuildAvaloniaApp).
+    /// </summary>
+    internal static string MacLaunchAgent(string executable) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>Label</key>
+          <string>{MacLabel}</string>
+          <key>ProgramArguments</key>
+          <array>
+            <string>{SecurityElement.Escape(executable)}</string>
+            <string>{Argument}</string>
+          </array>
+          <key>RunAtLoad</key>
+          <true/>
+          <key>ProcessType</key>
+          <string>Interactive</string>
+        </dict>
+        </plist>
+
+        """;
+
     /// <summary>Quoting nach der Desktop-Entry-Spezifikation: in doppelten Anführungszeichen, mit \ vor " ` $ und \.</summary>
     internal static string QuoteDesktopExec(string value)
     {
@@ -138,6 +171,10 @@ public static class Autostart
         {
             WriteOrDelete(LinuxDesktopPath, LinuxDesktopEntry(executable));
         }
+        else if (OperatingSystem.IsMacOS())
+        {
+            WriteOrDelete(MacLaunchAgentPath, MacLaunchAgent(executable));
+        }
     }
 
     private static void Unregister()
@@ -150,6 +187,10 @@ public static class Autostart
         else if (OperatingSystem.IsLinux())
         {
             WriteOrDelete(LinuxDesktopPath, null);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            WriteOrDelete(MacLaunchAgentPath, null);
         }
     }
 }

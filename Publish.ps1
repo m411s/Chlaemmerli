@@ -1,20 +1,25 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Baut Chlämmerli als eigenständige Einzeldatei für Windows x64 und Linux x64.
+    Baut Chlämmerli als eigenständige Einzeldatei für Windows x64, Linux x64 und macOS (Apple Silicon und Intel).
 .DESCRIPTION
     Windows:  Chlaemmerli-win-x64.zip mit Chlaemmerli.exe (oder mit -ExecutableOnly direkt Chlaemmerli.exe).
     Linux:    Chlaemmerli-linux-x64.tar.gz mit der ausführbaren Datei Chlaemmerli und Chlaemmerli-x86_64.AppImage.
+    macOS:    Chlaemmerli-osx-arm64.zip bzw. Chlaemmerli-osx-x64.zip mit Chlaemmerli.app (ad-hoc signiert, nicht notarisiert).
     Für Linux braucht es PowerShell 7, weil nur dort tar-Archive mit Ausführungsrechten entstehen.
+    macOS-Pakete entstehen nur auf einem Mac: Er signiert die Programmdatei, ohne die sie auf Apple Silicon nicht startet.
 .EXAMPLE
     .\Publish.ps1 -OutputDirectory .\dist -ExecutableOnly
 .EXAMPLE
     pwsh .\Publish.ps1 -OutputDirectory .\dist -Runtime all
+.EXAMPLE
+    pwsh ./Publish.ps1 -OutputDirectory ./dist -Runtime macos
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$OutputDirectory,
-    # Einzeln oder kommagetrennt (auch über -File): win-x64, linux-x64, all
+    # Einzeln oder kommagetrennt (auch über -File): win-x64, linux-x64, osx-arm64, osx-x64,
+    # all (Windows und Linux), macos (beide macOS-Pakete)
     [string[]]$Runtime = @('win-x64'),
     # Vorgabe für den Team-Ordner in den Einstellungen (Windows). Ohne sie ist der Team-Ordner anfangs leer.
     [string]$TeamDirectory,
@@ -24,18 +29,21 @@ param(
 $ErrorActionPreference = 'Stop'
 $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 $project = Join-Path $PSScriptRoot 'src\Chlaemmerli\Chlaemmerli.csproj'
-$knownRuntimes = @('win-x64', 'linux-x64')
-$Runtime = @($Runtime | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($Runtime -contains 'all') { $Runtime = $knownRuntimes }
+$knownRuntimes = @('win-x64', 'linux-x64', 'osx-arm64', 'osx-x64')
+$Runtime = @($Runtime | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object {
+    switch ($_) { 'all' { 'win-x64', 'linux-x64' } 'macos' { 'osx-arm64', 'osx-x64' } default { $_ } }
+} | Select-Object -Unique)
 foreach ($rid in $Runtime) {
-    if ($rid -notin $knownRuntimes) { throw "Unbekannte Runtime: $rid. Erlaubt sind $($knownRuntimes -join ', ') und all." }
+    if ($rid -notin $knownRuntimes) { throw "Unbekannte Runtime: $rid. Erlaubt sind $($knownRuntimes -join ', '), all und macos." }
+    if ($rid.StartsWith('osx-') -and -not $IsMacOS) { throw "Das Paket für $rid lässt sich nur auf einem Mac bauen." }
 }
 [void][IO.Directory]::CreateDirectory($destination)
 
 function Remove-Stage([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return }
     $resolved = (Resolve-Path -LiteralPath $Path).Path
-    $tempParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    # Resolve-Path, weil das Temp-Verzeichnis unter macOS ein Link ist (/var → /private/var).
+    $tempParent = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path.TrimEnd([IO.Path]::DirectorySeparatorChar)
     if ([IO.Path]::GetDirectoryName($resolved) -eq $tempParent -and
         [IO.Path]::GetFileName($resolved) -match '^chlaemmerli-publish-[a-f0-9]{32}$' -and
         -not ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -125,6 +133,61 @@ function New-AppImage([string]$Executable, [string]$Stage) {
     $target
 }
 
+# Chlaemmerli.app für macOS: Programmdatei, Info.plist und Symbol, ad-hoc signiert und mit ditto gepackt (behält Rechte
+# und Signatur). Ohne Apple-Zertifikat fragt Gatekeeper beim ersten Start nach, siehe .github/release-notes.md.
+function New-MacApp([string]$Executable, [string]$Stage, [string]$Rid) {
+    $app = Join-Path $Stage 'Chlaemmerli.app'
+    $contents = Join-Path $app 'Contents'
+    [void][IO.Directory]::CreateDirectory((Join-Path $contents 'MacOS'))
+    [void][IO.Directory]::CreateDirectory((Join-Path $contents 'Resources'))
+    $binary = Join-Path $contents 'MacOS/Chlaemmerli'
+    Copy-Item -LiteralPath $Executable -Destination $binary
+    & chmod 755 $binary
+
+    # Symbol: aus der PNG (256 px) mit sips und iconutil, beides gehört zu macOS.
+    $iconset = Join-Path $Stage 'Chlaemmerli.iconset'
+    [void][IO.Directory]::CreateDirectory($iconset)
+    $png = Join-Path $PSScriptRoot 'src/Chlaemmerli/Assets/Chlaemmerli.png'
+    foreach ($size in 16, 32, 128, 256) {
+        & sips -z $size $size $png --out (Join-Path $iconset "icon_${size}x${size}.png") | Out-Null
+        if ($size -le 128) {
+            & sips -z ($size * 2) ($size * 2) $png --out (Join-Path $iconset "icon_${size}x${size}@2x.png") | Out-Null
+        }
+    }
+    & iconutil -c icns $iconset -o (Join-Path $contents 'Resources/Chlaemmerli.icns')
+    if ($LASTEXITCODE -ne 0) { throw "iconutil ist mit Code $LASTEXITCODE fehlgeschlagen." }
+
+    $version = ([xml](Get-Content -LiteralPath $project -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    [IO.File]::WriteAllText((Join-Path $contents 'Info.plist'), (@(
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+        '<plist version="1.0">',
+        '<dict>',
+        '  <key>CFBundleIdentifier</key><string>ch.chlaemmerli.app</string>',
+        '  <key>CFBundleName</key><string>Chlämmerli</string>',
+        '  <key>CFBundleDisplayName</key><string>Chlämmerli</string>',
+        '  <key>CFBundleExecutable</key><string>Chlaemmerli</string>',
+        '  <key>CFBundleIconFile</key><string>Chlaemmerli</string>',
+        '  <key>CFBundlePackageType</key><string>APPL</string>',
+        "  <key>CFBundleShortVersionString</key><string>$version</string>",
+        "  <key>CFBundleVersion</key><string>$version</string>",
+        '  <key>NSHighResolutionCapable</key><true/>',
+        '  <!-- Nur in der Menüleiste, kein Symbol im Dock. -->',
+        '  <key>LSUIElement</key><true/>',
+        '</dict>',
+        '</plist>',
+        '') -join "`n"), $utf8)
+
+    & codesign --force --deep --sign - $app
+    if ($LASTEXITCODE -ne 0) { throw "codesign ist mit Code $LASTEXITCODE fehlgeschlagen." }
+    $target = Join-Path $destination "Chlaemmerli-$Rid.zip"
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target }
+    & ditto -c -k --keepParent $app $target
+    if ($LASTEXITCODE -ne 0) { throw "ditto ist mit Code $LASTEXITCODE fehlgeschlagen." }
+    $target
+}
+
 foreach ($rid in $Runtime) {
     $stage = Join-Path ([IO.Path]::GetTempPath()) ('chlaemmerli-publish-' + [guid]::NewGuid().ToString('N'))
     try {
@@ -157,6 +220,8 @@ foreach ($rid in $Runtime) {
                 $target = Join-Path $destination "Chlaemmerli-$rid.zip"
                 Compress-Archive -LiteralPath $files[0].FullName -DestinationPath $target -Force
             }
+        } elseif ($rid.StartsWith('osx-')) {
+            $target = New-MacApp $files[0].FullName $stage $rid
         } else {
             $package = Join-Path $stage 'package'
             [void][IO.Directory]::CreateDirectory($package)

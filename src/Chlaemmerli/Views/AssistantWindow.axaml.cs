@@ -97,7 +97,7 @@ public partial class AssistantWindow : Window
 
     /// <summary>
     /// Ohne gespeicherte Position: oben rechts statt unten rechts. Unter Linux, weil GNOME und KDE ihre Leiste mit den
-    /// Tray-Symbolen meist oben haben.
+    /// Tray-Symbolen meist oben haben, und unter macOS, wo die Menüleiste immer oben ist.
     /// </summary>
     internal bool StartsAtTop
     {
@@ -112,7 +112,7 @@ public partial class AssistantWindow : Window
     /// <summary>Chlämmerli steht oben, die Blase öffnet sich nach unten.</summary>
     internal bool IsAtTop => atTop;
 
-    private bool startsAtTop = OperatingSystem.IsLinux();
+    private bool startsAtTop = OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
     private bool atTop;
 
     /// <summary>Verkleidung je nach Jahreszeit. Mit Hut oder Ohren wird die Figur etwas höher, die Füsse bleiben am Anker.</summary>
