@@ -9,6 +9,26 @@ Eine Büroklammer für den Desktop, die dir in regelmässigen Abständen Tipps r
 
 Bis Version 0.10 hiess die App «Clippy». Beim ersten Start übernimmt Chlämmerli Einstellungen, Log, Sprachmodell und Autostart der alten Version (siehe [LegacyMigration.cs](src/Chlaemmerli/LegacyMigration.cs)).
 
+## Herunterladen
+
+Die neueste Version liegt unter [Releases](https://github.com/m411s/Chlaemmerli/releases/latest):
+
+| System | Datei | So geht's |
+| --- | --- | --- |
+| Windows 10/11 (x64) | `Chlaemmerli-<Version>-win-x64.exe` | an einen festen Ort legen und starten |
+| Linux (x86_64) | `Chlaemmerli-<Version>-x86_64.AppImage` | ausführbar machen (`chmod +x`) und starten |
+| Linux (x86_64), ohne AppImage | `Chlaemmerli-<Version>-linux-x64.tar.gz` | entpacken und `./Chlaemmerli` starten |
+| macOS, Apple Silicon (M1 und neuer) | `Chlaemmerli-<Version>-osx-arm64.zip` | entpacken, `Chlaemmerli.app` in den Ordner «Programme» ziehen und starten |
+| macOS, Intel | `Chlaemmerli-<Version>-osx-x64.zip` | ebenso |
+
+Die Pakete sind nicht signiert. Unter Windows fragt SmartScreen beim ersten Start nach: **Weitere Informationen** → **Trotzdem ausführen**. Unter macOS sind sie nicht notarisiert, und macOS meldet beim ersten Start, die App lasse sich nicht überprüfen. Dann unter **Systemeinstellungen** → **Datenschutz & Sicherheit** auf **Dennoch öffnen** klicken, oder im Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Chlaemmerli.app
+```
+
+Zieh die App unter macOS zuerst in «Programme»: Startet sie direkt aus «Downloads», führt macOS sie aus einer schreibgeschützten Kopie aus, und Updates klappen nicht. Chlämmerli erscheint dort nur in der Menüleiste, nicht im Dock. Was unter Linux sonst noch fehlen kann, steht unter [Installation](docs/deployment.md#installation). Prüfsummen stehen in `SHA256SUMS.txt`.
+
 ## Bedienung
 
 - **Tray-Symbol anklicken** zeigt sofort eine Nachricht, darunter den Link **Frag Chlämmerli …**. Das Kontextmenü bietet **Tipp anzeigen**, **Witz erzählen**, **Weisheit des Tages**, **Frag Chlämmerli …**, **Letzte Nachrichten** (die letzten zehn), **Pause**, **Nach Updates suchen**, **Einstellungen …** und **Beenden**.
