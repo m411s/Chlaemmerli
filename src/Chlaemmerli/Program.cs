@@ -13,14 +13,14 @@ internal static class Program
         // Nach «Jetzt aktualisieren» zuerst warten, bis die alte Version beendet ist.
         Settings.UpdateCheck.WaitForPreviousInstance(args);
         Settings.GitHubUpdate.DeleteLeftovers(Settings.Autostart.ExecutablePath);
-        var instanceName = AppFolders.Name + "." + Environment.UserName;
+        var instanceName = InstanceName(Environment.UserName, OperatingSystem.IsWindows());
         using var mutex = new Mutex(true, instanceName, out var ownsMutex);
         if (!ownsMutex)
         {
             Activate(instanceName);
             return 0;
         }
-        if (ActivateLegacyInstance())
+        if (ActivateLegacyInstance() || IsSessionInstanceRunning())
         {
             mutex.ReleaseMutex();
             return 0;
@@ -41,6 +41,24 @@ internal static class Program
             ActivationSignal = null;
             mutex.ReleaseMutex();
         }
+    }
+
+    /// <summary>
+    /// Name der Einzelinstanz-Sperre. Unter Linux und macOS gilt eine benannte Mutex ohne «Global\» nur in der Unix-Sitzung,
+    /// die sie angelegt hat: Der Autostart läuft in der Sitzung der Anmeldung, ein Start aus dem App-Menü in der von
+    /// GNOME Shell. Ohne das Präfix liefen dann zwei Büroklammern. Der Benutzername im Namen trennt die Benutzer.
+    /// Unter Windows hiesse «Global\» «für alle Sitzungen des Rechners», dort bleibt der Name wie bisher.
+    /// </summary>
+    internal static string InstanceName(string userName, bool windows) =>
+        (windows ? "" : @"Global\") + AppFolders.Name + "." + userName;
+
+    /// <summary>Nur Linux und macOS: Läuft in dieser Sitzung noch Version 0.14.0 oder älter (Sperre ohne «Global\»), endet diese Instanz.</summary>
+    private static bool IsSessionInstanceRunning()
+    {
+        if (OperatingSystem.IsWindows() || !Mutex.TryOpenExisting(InstanceName(Environment.UserName, windows: true), out var older))
+            return false;
+        older.Dispose();
+        return true;
     }
 
     private static void Activate(string instanceName)
