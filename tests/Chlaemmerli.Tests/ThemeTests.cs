@@ -101,11 +101,15 @@ public class ThemeTests
         {
             System.Runtime.InteropServices.Marshal.FreeHGlobal(memory);
         }
+        // Vormultipliziert: für ganz deckende Pixel sind die Farbwerte unverändert. Skia nimmt unter macOS Rgba8888,
+        // sonst Bgra8888.
+        var rgba = bitmap.Format == Avalonia.Platform.PixelFormats.Rgba8888;
         var result = new List<(byte, byte, byte, byte)>();
         for (var i = 0; i < buffer.Length; i += 4)
         {
-            // Bgra8888, vormultipliziert: für ganz deckende Pixel sind die Farbwerte unverändert.
-            result.Add((buffer[i + 2], buffer[i + 1], buffer[i], buffer[i + 3]));
+            result.Add(rgba
+                ? (buffer[i], buffer[i + 1], buffer[i + 2], buffer[i + 3])
+                : (buffer[i + 2], buffer[i + 1], buffer[i], buffer[i + 3]));
         }
         return result;
     }

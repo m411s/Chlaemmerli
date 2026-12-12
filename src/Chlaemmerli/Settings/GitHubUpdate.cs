@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -15,7 +16,11 @@ public enum PackageKind
     /// <summary>Chlaemmerli-&lt;Version&gt;-x86_64.AppImage</summary>
     AppImage,
     /// <summary>Chlaemmerli-&lt;Version&gt;-linux-x64.tar.gz mit der Programmdatei «Chlaemmerli»</summary>
-    LinuxTar
+    LinuxTar,
+    /// <summary>Chlaemmerli-&lt;Version&gt;-osx-arm64.zip mit Chlaemmerli.app (Apple Silicon)</summary>
+    MacAppArm64,
+    /// <summary>Chlaemmerli-&lt;Version&gt;-osx-x64.zip mit Chlaemmerli.app (Intel)</summary>
+    MacAppX64
 }
 
 /// <summary>Ein veröffentlichtes Release auf GitHub mit dem Paket für diese Installation.</summary>
@@ -24,7 +29,8 @@ public sealed record GitHubRelease(Version Version, string PackageName, Uri Pack
 /// <summary>
 /// Updates aus den GitHub-Releases, für Installationen ohne Team-Ordner. Chlämmerli lädt das Paket für sein System,
 /// prüft es gegen SHA256SUMS.txt aus demselben Release und ersetzt dann die eigene Programmdatei: Die laufende Datei
-/// wird zu «.old» umbenannt (das erlauben Windows und Linux), die neue nimmt ihren Platz ein. Die neue Version
+/// wird zu «.old» umbenannt (das erlauben Windows, Linux und macOS), die neue nimmt ihren Platz ein. Unter macOS ist das
+/// die Programmdatei in Chlaemmerli.app/Contents/MacOS, das Bündel drumherum bleibt. Die neue Version
 /// räumt «.old» beim Start weg (<see cref="DeleteLeftovers"/>).
 /// </summary>
 public static class GitHubUpdate
@@ -32,6 +38,7 @@ public static class GitHubUpdate
     internal const string Repository = "m411s/Chlaemmerli";
     internal const string ChecksumsName = "SHA256SUMS.txt";
     private const string LinuxExecutableName = "Chlaemmerli";
+    internal const string MacExecutableEntry = "Chlaemmerli.app/Contents/MacOS/Chlaemmerli";
     internal static readonly Uri LatestReleaseApi = new($"https://api.github.com/repos/{Repository}/releases/latest");
     public static readonly Uri ReleasesPage = new($"https://github.com/{Repository}/releases/latest");
 
@@ -48,6 +55,7 @@ public static class GitHubUpdate
         !LocalInstall.IsSingleFileApp ? null
         : OperatingSystem.IsWindows() ? PackageKind.WindowsExe
         : OperatingSystem.IsLinux() ? (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE")) ? PackageKind.LinuxTar : PackageKind.AppImage)
+        : OperatingSystem.IsMacOS() ? (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? PackageKind.MacAppArm64 : PackageKind.MacAppX64)
         : null;
 
     internal static string AssetName(Version version, PackageKind kind)
@@ -57,6 +65,8 @@ public static class GitHubUpdate
         {
             PackageKind.WindowsExe => $"Chlaemmerli-{v}-win-x64.exe",
             PackageKind.AppImage => $"Chlaemmerli-{v}-x86_64.AppImage",
+            PackageKind.MacAppArm64 => $"Chlaemmerli-{v}-osx-arm64.zip",
+            PackageKind.MacAppX64 => $"Chlaemmerli-{v}-osx-x64.zip",
             _ => $"Chlaemmerli-{v}-linux-x64.tar.gz"
         };
     }
@@ -133,12 +143,16 @@ public static class GitHubUpdate
 
             if (kind == PackageKind.LinuxTar)
                 await ExtractExecutableAsync(download, ready, cancellation);
+            else if (kind is PackageKind.MacAppArm64 or PackageKind.MacAppX64)
+                ExtractMacExecutable(download, ready);
             else
                 File.Move(download, ready, overwrite: true);
             if (!OperatingSystem.IsWindows())
                 File.SetUnixFileMode(ready, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
                                             UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             Replace(executable, ready);
+            if (kind is PackageKind.MacAppArm64 or PackageKind.MacAppX64)
+                RefreshMacBundle(download, executable);
             Diagnostics.Write("Update", $"Version {release.Version.ToString(3)} von GitHub nach {executable} geladen.");
         }
         finally
@@ -204,6 +218,55 @@ public static class GitHubUpdate
             return;
         }
         throw new InvalidDataException(Texts.F("Im Release fehlt {0}.", LinuxExecutableName));
+    }
+
+    /// <summary>Aus der ZIP mit dem .app-Bündel nur die Programmdatei. Info.plist und Symbol ändern sich zwischen Versionen nicht.</summary>
+    private static void ExtractMacExecutable(string archive, string target)
+    {
+        using var zip = ZipFile.OpenRead(archive);
+        var entry = zip.Entries.FirstOrDefault(e => e.FullName.TrimStart('.', '/') == MacExecutableEntry)
+                    ?? throw new InvalidDataException(Texts.F("Im Release fehlt {0}.", MacExecutableEntry));
+        entry.ExtractToFile(target, overwrite: true);
+    }
+
+    /// <summary>
+    /// Läuft Chlämmerli aus einem .app-Bündel, bekommt auch das Bündel die neue Info.plist (Version im Finder), und es wird
+    /// neu ad-hoc signiert, damit die Signatur wieder zum Inhalt passt. Klappt das nicht, läuft die neue Version trotzdem.
+    /// </summary>
+    private static void RefreshMacBundle(string archive, string executable)
+    {
+        if (BundleOf(executable) is not { } app)
+            return;
+        try
+        {
+            using (var zip = ZipFile.OpenRead(archive))
+                zip.GetEntry("Chlaemmerli.app/Contents/Info.plist")?.ExtractToFile(Path.Combine(app, "Contents", "Info.plist"), overwrite: true);
+            using var codesign = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/codesign")
+            {
+                ArgumentList = { "--force", "--deep", "--sign", "-", app },
+                UseShellExecute = false,
+                RedirectStandardError = true
+            });
+            if (codesign is not null && codesign.WaitForExit(TimeSpan.FromSeconds(60)) && codesign.ExitCode != 0)
+                Diagnostics.Write("Update", "codesign: " + codesign.StandardError.ReadToEnd());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
+                                          or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Diagnostics.Write("Update", error.Message);
+        }
+    }
+
+    /// <summary>Der Ordner «….app», wenn <paramref name="executable"/> in dessen Contents/MacOS liegt, sonst null.</summary>
+    internal static string? BundleOf(string executable)
+    {
+        var macOS = Path.GetDirectoryName(Path.GetFullPath(executable));
+        var contents = Path.GetDirectoryName(macOS);
+        var app = Path.GetDirectoryName(contents);
+        return Path.GetFileName(macOS) == "MacOS" && Path.GetFileName(contents) == "Contents" &&
+               app is not null && app.EndsWith(".app", StringComparison.Ordinal)
+            ? app
+            : null;
     }
 
     private static bool Flag(JsonElement element, string name) =>

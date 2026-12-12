@@ -64,5 +64,7 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // macOS: nur in der Menüleiste, kein Symbol im Dock. Gilt auch für die lokale Kopie ohne .app-Bündel.
+            .With(new MacOSPlatformOptions { ShowInDock = false })
             .LogToTrace();
 }

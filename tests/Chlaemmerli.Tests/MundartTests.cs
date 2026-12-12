@@ -19,6 +19,11 @@ namespace Chlaemmerli.Tests;
 /// Bärndütsch, Seislerdütsch und Englisch: Jeder hochdeutsche Text aus Code, Fenstern und Nachrichten braucht in
 /// Mundart.json alle Übersetzungen, und jeder Eintrag dort muss noch gebraucht werden.
 /// </summary>
+/// <remarks>
+/// Eigene Sammlung ohne Parallelität: Assistant_SwitchesLanguageWhileOpen stellt die Sprache für die ganze App um.
+/// Liefe dabei ein anderer Test, sähe er Bärndütsch statt Hochdeutsch.
+/// </remarks>
+[Collection(nameof(GlobalLanguage))]
 public partial class MundartTests
 {
     private static readonly string SourceDirectory = FindSourceDirectory();
@@ -310,3 +315,7 @@ public partial class MundartTests
         frame.Save(Path.Combine(directory, name + ".png"), new PngBitmapEncoderOptions());
     }
 }
+
+/// <summary>Tests, die die Sprache der ganzen App umstellen, laufen allein.</summary>
+[CollectionDefinition(nameof(GlobalLanguage), DisableParallelization = true)]
+public sealed class GlobalLanguage;

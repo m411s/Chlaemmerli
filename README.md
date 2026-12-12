@@ -1,6 +1,6 @@
 # Chlämmerli
 
-Eine Büroklammer für den Desktop, die dir in regelmässigen Abständen Tipps rund um Software-Entwicklung gibt – zu Git, Tests, Clean Code, .NET, Debugging und Zusammenarbeit. Dazwischen erzählt sie Witze und Sprüche. Die App läuft im Hintergrund mit einem Symbol im Tray, unter Windows und Linux. Gebaut mit Avalonia und .NET 11.
+Eine Büroklammer für den Desktop, die dir in regelmässigen Abständen Tipps rund um Software-Entwicklung gibt – zu Git, Tests, Clean Code, .NET, Debugging und Zusammenarbeit. Dazwischen erzählt sie Witze und Sprüche. Die App läuft im Hintergrund mit einem Symbol im Tray, unter Windows, Linux und macOS. Gebaut mit Avalonia und .NET 11.
 
 <p>
   <img src="docs/images/tipp.png" alt="Chlämmerli zeigt eine Merge-Weisheit in der Sprechblase" width="278">
@@ -14,7 +14,7 @@ Bis Version 0.10 hiess die App «Clippy». Beim ersten Start übernimmt Chlämme
 - **Tray-Symbol anklicken** zeigt sofort eine Nachricht, darunter den Link **Frag Chlämmerli …**. Das Kontextmenü bietet **Tipp anzeigen**, **Witz erzählen**, **Weisheit des Tages**, **Frag Chlämmerli …**, **Letzte Nachrichten** (die letzten zehn), **Pause**, **Nach Updates suchen**, **Einstellungen …** und **Beenden**.
 - **Kopieren** unter einem Tipp, Witz oder Spruch legt Titel und Text in die Zwischenablage, in der eingestellten Sprache. So lässt er sich per Teams oder Mail weiterschicken. Meldungen von Chlämmerli selbst (Updates, Fehler, Pausen-Erinnerungen) haben den Link nicht.
 - **Diese Nachricht nicht mehr zeigen** unter den Knöpfen blendet einen Tipp, Witz oder Spruch für immer aus. In den Einstellungen holt **Ausgeblendete wieder zeigen** alle zurück.
-- **Büroklammer anklicken** zeigt die nächste Nachricht oder schliesst die offene Blase. **Ziehen** verschiebt sie. Die App merkt sich die Position. Unter Windows beginnt Chlämmerli unten rechts, unter Linux oben rechts, wo GNOME und KDE die Tray-Symbole zeigen. Steht Chlämmerli in der oberen Bildschirmhälfte, öffnet sich die Blase nach unten.
+- **Büroklammer anklicken** zeigt die nächste Nachricht oder schliesst die offene Blase. **Ziehen** verschiebt sie. Die App merkt sich die Position. Unter Windows beginnt Chlämmerli unten rechts, unter Linux oben rechts, wo GNOME und KDE die Tray-Symbole zeigen, unter macOS oben rechts bei der Menüleiste. Steht Chlämmerli in der oberen Bildschirmhälfte, öffnet sich die Blase nach unten.
 - **Rechtsklick auf die Büroklammer** öffnet ein Menü mit **Tipp anzeigen**, **Animieren!**, **In den Tray verstecken**, **Einstellungen …** und **Beenden**.
 - **OK** oder Esc schliesst die Blase. Danach zieht sich die Büroklammer in den Tray zurück, ausser **Büroklammer auch ohne Nachricht auf dem Desktop zeigen** ist eingeschaltet.
 - Ein zweiter Start der App öffnet kein zweites Exemplar. Unter Windows zeigt die laufende Büroklammer dann eine Nachricht.
@@ -38,7 +38,7 @@ Bis Version 0.10 hiess die App «Clippy». Beim ersten Start übernimmt Chlämme
 | «Frag Chlämmerli» einschalten | ein |
 | Eingebautes Sprachmodell oder eigener Server (Adresse, Modell, API-Schlüssel) | eingebautes Sprachmodell |
 
-Die Einstellungen liegen in `settings.json` im Anwendungsdatenordner (`%APPDATA%\Chlaemmerli` unter Windows, `~/.config/Chlaemmerli` unter Linux). Fehler landen in `chlaemmerli.log` daneben.
+Die Einstellungen liegen in `settings.json` im Anwendungsdatenordner (`%APPDATA%\Chlaemmerli` unter Windows, `~/.config/Chlaemmerli` unter Linux und macOS). Fehler landen in `chlaemmerli.log` daneben.
 
 ### Sprache
 
@@ -46,10 +46,11 @@ Chlämmerli spricht Hochdeutsch, Bärndütsch, Seislerdütsch oder Englisch. Die
 
 ### Autostart
 
-Beim Einschalten kopiert sich Chlämmerli nach `%LOCALAPPDATA%\Programs\Chlaemmerli` (Linux: `~/.local/share/Programs/Chlaemmerli`) und trägt diese lokale Kopie ein. So startet Chlämmerli bei der Anmeldung auch dann, wenn `S:` noch nicht verbunden ist oder ein alter Versionsordner gelöscht wurde. Startest du später eine neuere Version, etwa über `latest\Chlaemmerli.lnk`, ersetzt sie die lokale Kopie. Ausschalten entfernt Eintrag und Kopie.
+Beim Einschalten kopiert sich Chlämmerli nach `%LOCALAPPDATA%\Programs\Chlaemmerli` (Linux: `~/.local/share/Programs/Chlaemmerli`, macOS: `~/Library/Application Support/Programs/Chlaemmerli`) und trägt diese lokale Kopie ein. So startet Chlämmerli bei der Anmeldung auch dann, wenn `S:` noch nicht verbunden ist oder ein alter Versionsordner gelöscht wurde. Startest du später eine neuere Version, etwa über `latest\Chlaemmerli.lnk`, ersetzt sie die lokale Kopie. Ausschalten entfernt Eintrag und Kopie.
 
 - **Windows**: Wert `Chlaemmerli` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 - **Linux**: `~/.config/autostart/chlaemmerli.desktop` (XDG, z. B. GNOME und KDE). Aus einem AppImage heraus kopiert Chlämmerli die AppImage-Datei selbst.
+- **macOS**: `~/Library/LaunchAgents/ch.chlaemmerli.app.plist`. Kopiert wird die Programmdatei aus `Chlaemmerli.app/Contents/MacOS`.
 
 Unter `dotnet run` ist der Autostart gesperrt, weil sich dort keine Einzeldatei kopieren lässt.
 
@@ -100,7 +101,7 @@ Im selben Ordner schaut Chlämmerli eine Minute nach dem Start und danach alle v
 
 Ist der Team-Ordner nicht erreichbar, läuft Chlämmerli ohne Team-Tipps und ohne Update-Hinweis.
 
-Ist kein Team-Ordner eingetragen, etwa bei den Paketen aus den [GitHub-Releases](https://github.com/m411s/Chlaemmerli/releases), fragt Chlämmerli zu denselben Zeiten GitHub nach dem neuesten Release (`api.github.com`, Vorabversionen zählen nicht). Gibt es ein neueres, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli lädt dann das Paket für sein System (Windows-EXE, AppImage oder unter Linux sonst die Programmdatei aus dem tar-Archiv), prüft es gegen `SHA256SUMS.txt` aus demselben Release und ersetzt die eigene Programmdatei an Ort und Stelle. Die alte bleibt bis zum nächsten Start als `.old` daneben. Klappt etwas nicht, bleibt alles, wie es war, und die Blase verlinkt die Download-Seite. Ohne Schreibrecht im Ordner der Programmdatei geht es nur von Hand. **Auf neue Versionen hinweisen** schaltet auch diese Abfrage aus.
+Ist kein Team-Ordner eingetragen, etwa bei den Paketen aus den [GitHub-Releases](https://github.com/m411s/Chlaemmerli/releases), fragt Chlämmerli zu denselben Zeiten GitHub nach dem neuesten Release (`api.github.com`, Vorabversionen zählen nicht). Gibt es ein neueres, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli lädt dann das Paket für sein System (Windows-EXE, AppImage, unter Linux sonst die Programmdatei aus dem tar-Archiv, unter macOS die Programmdatei aus `Chlaemmerli.app` in der ZIP), prüft es gegen `SHA256SUMS.txt` aus demselben Release und ersetzt die eigene Programmdatei an Ort und Stelle. Die alte bleibt bis zum nächsten Start als `.old` daneben. Klappt etwas nicht, bleibt alles, wie es war, und die Blase verlinkt die Download-Seite. Ohne Schreibrecht im Ordner der Programmdatei geht es nur von Hand. **Auf neue Versionen hinweisen** schaltet auch diese Abfrage aus.
 
 ### Chlämmerli AI (Prototyp)
 

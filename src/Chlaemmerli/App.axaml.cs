@@ -120,7 +120,7 @@ public sealed class App : Application
 
     private static WindowIcon LoadIcon()
     {
-        // Windows bekommt die ICO mit den kleinen, gut lesbaren Grössen, Linux die PNG.
+        // Windows bekommt die ICO mit den kleinen, gut lesbaren Grössen, Linux und macOS die PNG.
         var file = OperatingSystem.IsWindows() ? "Chlaemmerli.ico" : "Chlaemmerli.png";
         using var stream = AssetLoader.Open(new Uri($"avares://Chlaemmerli/Assets/{file}"));
         return new WindowIcon(stream);
@@ -166,6 +166,9 @@ public sealed class App : Application
             }
         };
         tray.Clicked += (_, _) => ShowMessage(AllKinds);
+        // macOS färbt ein Vorlagensymbol selbst passend zur Menüleiste, hell oder dunkel. Nur die Form zählt.
+        if (OperatingSystem.IsMacOS())
+            MacOSProperties.SetIsTemplateIcon(tray, true);
         RefreshTrayIcon();
         // Wechselt das System zwischen hell und dunkel, bekommt das Symbol die passende Farbe. Die Taskleiste von
         // Windows hat einen eigenen Modus, den prüft zusätzlich CheckPresence alle 30 Sekunden.
