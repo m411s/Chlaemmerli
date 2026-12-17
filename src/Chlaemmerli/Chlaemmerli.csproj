@@ -18,6 +18,7 @@
     <InternalsVisibleTo Include="Chlaemmerli.Tests" />
     <!-- Vorgabe für den Team-Ordner, von Deploy.ps1 über Publish.ps1 -TeamDirectory gesetzt (siehe AppSettings.DefaultTeamDirectory). -->
     <AssemblyMetadata Include="DefaultTeamDirectory" Value="$(DefaultTeamDirectory)" Condition="'$(DefaultTeamDirectory)' != ''" />
+    <PackageReference Include="KeySharp" Version="1.0.5" />
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <!-- Chlämmerli AI: lokales Sprachmodell über llama.cpp, nur CPU. -->
@@ -42,6 +43,8 @@
     <PropertyGroup>
       <LlamaRuntimeRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</LlamaRuntimeRid>
       <LlamaRuntimeRid Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</LlamaRuntimeRid>
+      <!-- Distributions-SDKs melden z.B. ubuntu.26.10-x64. LLamaSharp liefert portable RIDs. -->
+      <LlamaRuntimeRid Condition="'$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')) and !$(LlamaRuntimeRid.Contains('musl'))">linux-$([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant())</LlamaRuntimeRid>
       <LlamaRuntimeSource>$(PkgLLamaSharp_Backend_Cpu)/LLamaSharpRuntimes/$(LlamaRuntimeRid)/native</LlamaRuntimeSource>
       <LlamaRuntimeZip>$(ProjectDir)$(IntermediateOutputPath)llama-runtime-$(LlamaRuntimeRid).zip</LlamaRuntimeZip>
     </PropertyGroup>

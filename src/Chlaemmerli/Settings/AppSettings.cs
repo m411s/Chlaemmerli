@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Chlaemmerli.Content;
 
@@ -81,7 +82,8 @@ public sealed record AppSettings
     /// <summary>Modell-ID auf dem Server.</summary>
     public string? AiServerModel { get; init; }
 
-    /// <summary>API-Schlüssel, falls der Server einen verlangt. Steht wie alles hier unverschlüsselt in settings.json.</summary>
+    /// <summary>API-Schlüssel, falls der Server einen verlangt. Nur im Arbeitsspeicher und im Systemschlüsselbund.</summary>
+    [JsonIgnore]
     public string? AiServerKey { get; init; }
 
     /// <summary>Der eingestellte Server, oder null für das eingebaute Sprachmodell (auch wenn Adresse oder Modell fehlen).</summary>
@@ -159,8 +161,23 @@ public sealed record AppSettings
 }
 
 /// <summary>Liest und schreibt <c>settings.json</c> im Anwendungsdatenordner des Benutzers.</summary>
-public sealed class SettingsStore(string path)
+public sealed class SettingsStore
 {
+    private readonly string path;
+    private readonly IServerKeys keys;
+    private string? keyId;
+    private string? loadedKey;
+    private string? loadedUrl;
+    internal bool KeyUnavailable { get; private set; }
+
+    public SettingsStore(string path) : this(path, new ServerKeys()) { }
+
+    internal SettingsStore(string path, IServerKeys keys)
+    {
+        this.path = path;
+        this.keys = keys;
+    }
+
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public SettingsStore() : this(DefaultPath) { }
@@ -175,8 +192,29 @@ public sealed class SettingsStore(string path)
         {
             if (!File.Exists(path))
                 return new AppSettings();
-            using var stream = File.OpenRead(path);
-            return (JsonSerializer.Deserialize<AppSettings>(stream, Options) ?? new AppSettings()).Normalized();
+            var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException();
+            var settings = (json.Deserialize<AppSettings>(Options) ?? new AppSettings()).Normalized();
+            loadedUrl = settings.AiServerUrl;
+            keyId = json["ServerKeyId"]?.Deserialize<Guid>().ToString("D");
+            KeyUnavailable = false;
+            loadedKey = null;
+            try
+            {
+                if (keyId is not null)
+                    loadedKey = keys.Read(keyId, loadedUrl);
+                else if (json[nameof(AppSettings.AiServerKey)]?.Deserialize<string>() is { } legacy)
+                {
+                    settings = (settings with { AiServerKey = legacy }).Normalized();
+                    Save(settings); // Erst nach erfolgreichem Eintrag die alte Datei ersetzen.
+                }
+            }
+            catch (IOException)
+            {
+                KeyUnavailable = true;
+                Diagnostics.Write("Einstellungen", "Systemschlüsselbund nicht verfügbar. Einstellungen bleiben erhalten.");
+                return settings;
+            }
+            return settings with { AiServerKey = loadedKey };
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -187,9 +225,52 @@ public sealed class SettingsStore(string path)
 
     public void Save(AppSettings settings)
     {
+        settings = settings.Normalized();
+        if (KeyUnavailable && settings.AiServerKey is null)
+            throw new IOException("Systemschlüsselbund gesperrt. Einstellungen bleiben erhalten.");
+
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var previous = keyId;
+        var next = previous;
+        if (settings.AiServerKey is null)
+            next = null;
+        else if (loadedKey != settings.AiServerKey || loadedUrl != settings.AiServerUrl)
+        {
+            next = Guid.NewGuid().ToString("D");
+            try { keys.Write(next, settings.AiServerUrl, settings.AiServerKey); }
+            catch (IOException)
+            {
+                KeyUnavailable = true;
+                throw;
+            }
+        }
+
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(settings.Normalized(), Options));
-        File.Move(temp, path, overwrite: true);
+        try
+        {
+            var json = JsonSerializer.SerializeToNode(settings, Options)!.AsObject();
+            if (next is not null)
+                json["ServerKeyId"] = next;
+            File.WriteAllText(temp, json.ToJsonString(Options));
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            if (next is not null && next != previous)
+                Forget(next, settings.AiServerUrl);
+            throw;
+        }
+        if (previous is not null && previous != next)
+            Forget(previous, loadedUrl);
+        keyId = next;
+        loadedKey = settings.AiServerKey;
+        loadedUrl = settings.AiServerUrl;
+        KeyUnavailable = false;
+    }
+
+    private void Forget(string id, string? url)
+    {
+        try { keys.Delete(id, url); }
+        catch (IOException) { Diagnostics.Write("Einstellungen", "Alter Schlüsselbund-Eintrag konnte nicht entfernt werden."); }
     }
 }

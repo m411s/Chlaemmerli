@@ -22,7 +22,7 @@ Unter **Einstellungen → Chlämmerli AI → Eigener Server (OpenAI-kompatibel)*
 | --- | --- |
 | Adresse | Basisadresse der OpenAI-Schnittstelle, etwa `http://localhost:1234/v1` (LM Studio) oder `http://localhost:11434/v1` (ollama). `localhost:1234` reicht, Chlämmerli ergänzt `http://` und `/v1`. Eine kopierte Adresse mit `/chat/completions` oder `/models` am Ende kürzt es. |
 | Modell | Modell-ID auf dem Server. **Verbindung testen** holt die Liste von `GET …/models` und trägt das erste ein, wenn das Feld leer ist. |
-| API-Schlüssel | Nur falls der Server einen verlangt. Geht als `Authorization: Bearer …` mit und steht unverschlüsselt in `settings.json`. |
+| API-Schlüssel | Nur falls der Server einen verlangt. Geht als `Authorization: Bearer …` mit und liegt im Systemschlüsselbund. In `settings.json` steht nur eine Referenz. Beim ersten Start wird ein alter Schlüssel nach bestätigter Übernahme aus der Datei entfernt. Bei gesperrtem Schlüsselbund bleibt die bisherige Datei erhalten. Schlüsselbund entsperren und App neu starten. Unter Linux werden libsecret und ein Secret-Service-Dienst benötigt. |
 
 Die Frage geht als `POST …/chat/completions` mit `stream: true`, dieselbe Systemanweisung und dieselben drei Fragen und Antworten wie beim eingebauten Modell. Chlämmerli zeigt die Antwort, während sie kommt, und schneidet sie nach 700 Zeichen ab (ungefähr die 160 Tokens des eingebauten Modells). Antwortet ein Server nicht gestreamt, nimmt es die ganze Antwort.
 

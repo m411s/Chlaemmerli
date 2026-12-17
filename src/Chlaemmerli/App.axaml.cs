@@ -100,7 +100,9 @@ public sealed class App : Application
             var delay = TimeSpan.FromSeconds(autostarted ? 15 : 1);
             DispatcherTimer.RunOnce(() =>
             {
-                if (settings.GreetOnStart && !settings.IsPaused(DateTime.UtcNow))
+                if (store.KeyUnavailable)
+                    ShowKeyWarning();
+                else if (settings.GreetOnStart && !settings.IsPaused(DateTime.UtcNow))
                     ShowAutomatically(() => Say(settings.ShowContextMessages ? ContextMessages.Greeting(DateTime.Now) : MessageCatalog.Greeting));
                 else if (settings.StayVisible && !IsBusy())
                     assistant?.Show();
@@ -823,6 +825,8 @@ public sealed class App : Application
                 };
                 var teamChanged = result.TeamDirectory != settings.TeamDirectory;
                 SaveSettings(result);
+                if (store.KeyUnavailable)
+                    ShowKeyWarning();
                 Texts.Use(result.Language);
                 if (teamChanged)
                 {
@@ -850,6 +854,9 @@ public sealed class App : Application
         settingsWindow.Show();
         settingsWindow.Activate();
     }
+
+    private void ShowKeyWarning() => Say(new Message(MessageKind.Tip, "Hoppla!",
+        "Schlüsselbund nicht verfügbar. Die bisherige Einstellungsdatei bleibt unverändert. Entsperre den Schlüsselbund und starte Chlämmerli neu."));
 
     private void SaveSettings(AppSettings value)
     {

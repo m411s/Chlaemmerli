@@ -8,6 +8,57 @@ public sealed class SettingsTests : IDisposable
     private readonly string directory = Path.Combine(Path.GetTempPath(), "chlaemmerli-tests-" + Guid.NewGuid().ToString("N"));
     private string FilePath => Path.Combine(directory, "sub", "settings.json");
 
+    private sealed class MemoryKeys : IServerKeys
+    {
+        public Dictionary<(string, string?), string> Entries { get; } = [];
+        public bool Locked { get; set; }
+        public string Read(string id, string? url) => Locked ? throw new IOException() : Entries[(id, url)];
+        public void Write(string id, string? url, string key)
+        {
+            if (Locked) throw new IOException();
+            Entries[(id, url)] = key;
+        }
+        public void Delete(string id, string? url) => Entries.Remove((id, url));
+    }
+
+    [Fact]
+    public void MigratesReplacesAndDeletesKey()
+    {
+        var keys = new MemoryKeys();
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """{"AiServerKey":"old-key"}""");
+        Assert.Equal("old-key", new SettingsStore(FilePath, keys).Load().AiServerKey);
+        Assert.DoesNotContain("old-key", File.ReadAllText(FilePath));
+        var store = new SettingsStore(FilePath, keys);
+        var settings = store.Load();
+        Assert.Equal("old-key", settings.AiServerKey);
+        store.Save(settings with { AiServerKey = "new-key" });
+        Assert.DoesNotContain("new-key", File.ReadAllText(FilePath));
+        Assert.Equal("new-key", Assert.Single(keys.Entries).Value);
+        store.Save(settings with { AiServerKey = null });
+        Assert.Empty(keys.Entries);
+        Assert.Null(store.Load().AiServerKey);
+    }
+
+    [Fact]
+    public void LockedKeyringNeverWritesNewPlaintext()
+    {
+        var keys = new MemoryKeys { Locked = true };
+        var store = new SettingsStore(FilePath, keys);
+        Assert.Throws<IOException>(() => store.Save(new AppSettings { AiServerKey = "new-key" }));
+        Assert.False(File.Exists(FilePath));
+        File.WriteAllText(FilePath, """{"AiServerKey":"old-key"}""");
+        Assert.Equal("old-key", store.Load().AiServerKey);
+        Assert.Contains("old-key", File.ReadAllText(FilePath));
+        keys.Locked = false;
+        store.Load();
+        keys.Locked = true;
+        var settings = store.Load();
+        Assert.Throws<IOException>(() => store.Save(settings));
+        keys.Locked = false;
+        Assert.Equal("old-key", store.Load().AiServerKey);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(directory))

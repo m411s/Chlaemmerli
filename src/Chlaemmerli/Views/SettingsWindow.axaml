@@ -100,7 +100,7 @@
                 <TextBlock x:Name="ServerStatus" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" FontSize="12" IsVisible="False" />
 
                 <TextBlock Grid.Row="5" Grid.ColumnSpan="2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SubtleText}"
-                           Text="Etwa LM Studio (Port 1234) oder ollama (Port 11434). Deine Fragen gehen an diesen Server, Chlämmerli lädt dann kein Modell herunter. Der API-Schlüssel steht unverschlüsselt in den Einstellungen." />
+                           Text="Etwa LM Studio (Port 1234) oder ollama (Port 11434). Deine Fragen gehen an diesen Server, Chlämmerli lädt dann kein Modell herunter. Der API-Schlüssel wird im Systemschlüsselbund gespeichert." />
             </Grid>
         </StackPanel>
     </StackPanel>
