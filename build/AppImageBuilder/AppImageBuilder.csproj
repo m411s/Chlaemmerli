@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="LTRData.DiscUtils.SquashFs" Version="1.0.92" />
+    <PackageReference Include="LTRData.DiscUtils.SquashFs" Version="1.0.93" />
   </ItemGroup>
 </Project>
