@@ -9,10 +9,10 @@ Bitte **kein öffentliches Issue** eröffnen. Melde sie stattdessen vertraulich 
 Hilfreich sind:
 
 - was ein Angreifer tun kann und was er dafür braucht (zum Beispiel Schreibrechte im Team-Ordner, ein anderes Programm unter deinem Benutzer oder Kontrolle über den KI-Server),
-- Betriebssystem und Paket (Windows-EXE, AppImage, tar.gz),
+- Betriebssystem und Paket (Windows-EXE, AppImage, tar.gz, macOS-ZIP),
 - Schritte zum Nachstellen und die Chlämmerli-Version.
 
-Eine erste Antwort kommt innert einer Woche. Sobald eine korrigierte Version erschienen ist, wird das Advisory veröffentlicht, mit deinem Namen, ausser du möchtest das nicht.
+Ziel ist eine erste Antwort innert einer Woche, garantiert ist sie nicht. Sobald eine korrigierte Version erschienen ist, wird das Advisory veröffentlicht, mit deinem Namen, ausser du möchtest das nicht.
 
 ## Unterstützte Versionen
 
@@ -21,3 +21,5 @@ Sicherheitskorrekturen gibt es nur für die neueste Version.
 ## Umfang
 
 Dazu gehört, wie Chlämmerli mit Dateien aus dem Team-Ordner (`tips.json`, neue Versionen, Sprachmodelle), dem heruntergeladenen Sprachmodell und seiner Prüfsumme, Updates aus den GitHub-Releases (Download, Prüfung gegen `SHA256SUMS.txt`, Ersetzen der Programmdatei), dem Autostart-Eintrag und dem API-Schlüssel für den eigenen KI-Server umgeht. Fehler in Avalonia, LLamaSharp, llama.cpp oder im verwendeten KI-Server gehören zu den jeweiligen Projekten. Was ein Sprachmodell antwortet, ist keine Sicherheitslücke.
+
+Was Chlämmerli speichert und sendet, steht unter [Datenschutz](PRIVACY.md).
