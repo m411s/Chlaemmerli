@@ -1,3 +1,5 @@
+Was neu ist, steht im [Changelog](https://github.com/m411s/Chlaemmerli/blob/main/CHANGELOG.md).
+
 ## Herunterladen
 
 | System | Datei |
@@ -10,4 +12,4 @@
 
 Die Dateien sind nicht signiert. Windows SmartScreen fragt deshalb beim ersten Start nach: **Weitere Informationen** → **Trotzdem ausführen**. Unter macOS ist die App nicht notarisiert: Beim ersten Start meldet macOS, die App lasse sich nicht überprüfen. Dann unter **Systemeinstellungen** → **Datenschutz & Sicherheit** → **Dennoch öffnen** wählen (oder im Terminal `xattr -dr com.apple.quarantine /Applications/Chlaemmerli.app`). Erst in den Ordner «Programme» ziehen, sonst startet macOS sie aus einer schreibgeschützten Kopie, und Updates klappen nicht. Prüfsummen stehen in `SHA256SUMS.txt`.
 
-Diese Pakete haben keinen Team-Ordner eingestellt. Team-Tipps und Update-Hinweise gibt es, wenn du in den Einstellungen einen Team-Ordner angibst (siehe [README](https://github.com/m411s/Chlaemmerli#team-tipps-und-updates)).
+Diese Pakete haben keinen Team-Ordner eingestellt. Neue Versionen findet Chlämmerli in den GitHub-Releases. Team-Tipps gibt es, wenn du in den Einstellungen einen Team-Ordner angibst. Updates kommen dann von dort (siehe [Benutzung](https://github.com/m411s/Chlaemmerli/blob/main/docs/usage.md#team-tipps-und-updates)).

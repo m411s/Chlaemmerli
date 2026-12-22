@@ -35,7 +35,7 @@ Fragen und Antworten speichert Chlämmerli nicht in einer eigenen Datei.
 ### API-Schlüssel
 
 - **Bis und mit Version 0.14.0:** unverschlüsselt in `settings.json`. Jedes Programm unter deinem Benutzer kann ihn lesen.
-- **Noch nicht veröffentlicht:** im Schlüsselbund des Systems. In `settings.json` steht nur ein Verweis.
+- **Ab Version 0.15.0:** im Schlüsselbund des Systems. In `settings.json` steht nur ein Verweis.
 
 ## Nicht stören und Pausen
 

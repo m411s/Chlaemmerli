@@ -4,7 +4,9 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
-- **Sicherheit:** Der API-Schlüssel für den eigenen KI-Server liegt im Schlüsselbund des Systems statt unverschlüsselt in `settings.json`. Ein vorhandener Schlüssel wird beim ersten Start übernommen und danach aus der Datei entfernt.
+## 0.15.0 – 2026-12-22
+
+- **Sicherheit:** Der API-Schlüssel für den eigenen KI-Server liegt im Schlüsselbund des Systems statt unverschlüsselt in `settings.json`. Ein vorhandener Schlüssel wird beim ersten Start übernommen und danach aus der Datei entfernt. Kopien der alten Datei, etwa in Backups, enthalten ihn weiterhin: Erneuere den Schlüssel im Zweifel beim KI-Server.
 - **Behoben (Linux, macOS):** Autostart und ein Start aus dem App-Menü öffnen nicht mehr zwei Büroklammern.
 
 ## 0.14.0 – 2026-12-12

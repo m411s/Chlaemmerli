@@ -75,7 +75,7 @@ Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontro
 
 Sicherheitslücken bitte vertraulich melden, wie in der [Sicherheitsrichtlinie](SECURITY.md) beschrieben. Eine vollständige Sicherheitsanalyse gibt es noch nicht.
 
-Bis und mit Version 0.14.0 steht der API-Schlüssel für einen eigenen KI-Server unverschlüsselt in `settings.json`. Die Ablage im Schlüsselbund des Systems ist fertig, aber noch nicht veröffentlicht. Mehr dazu steht unter [Datenschutz](PRIVACY.md).
+Ab Version 0.15.0 liegt der API-Schlüssel für einen eigenen KI-Server im Schlüsselbund des Systems. Bis und mit Version 0.14.0 steht er unverschlüsselt in `settings.json`. Mehr dazu steht unter [Datenschutz](PRIVACY.md).
 
 ## Lizenz
 
