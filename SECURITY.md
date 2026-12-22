@@ -12,7 +12,7 @@ Hilfreich sind:
 - Betriebssystem und Paket (Windows-EXE, AppImage, tar.gz, macOS-ZIP),
 - Schritte zum Nachstellen und die Chlämmerli-Version.
 
-Eine erste Antwort kommt innert einer Woche. Sobald eine korrigierte Version erschienen ist, wird das Advisory veröffentlicht, mit deinem Namen, ausser du möchtest das nicht.
+Ziel ist eine erste Antwort innert einer Woche, garantiert ist sie nicht. Sobald eine korrigierte Version erschienen ist, wird das Advisory veröffentlicht, mit deinem Namen, ausser du möchtest das nicht.
 
 ## Unterstützte Versionen
 
