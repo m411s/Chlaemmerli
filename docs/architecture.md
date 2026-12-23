@@ -15,7 +15,7 @@ flowchart LR
     user(["Benutzer"])
     app["Chlämmerli<br/>ein Prozess, Tray und Fenster"]
     os["Betriebssystem<br/>Autostart, Schlüsselbund,<br/>Nicht stören"]
-    team[("Team-Ordner, freiwillig<br/>tips.json, Modell, Versionen")]
+    team[("Team-Ordner, freiwillig<br/>tips.json, Modell")]
     github["GitHub-Releases"]
     hf["Hugging Face<br/>Sprachmodell"]
     server["Eigener KI-Server, freiwillig<br/>OpenAI-kompatibel"]
@@ -23,7 +23,7 @@ flowchart LR
     user <--> app
     app <--> os
     app -- "liest" --> team
-    app -- "Updates ohne Team-Ordner" --> github
+    app -- "Updates" --> github
     app -- "Download nach Bestätigung" --> hf
     app -- "Fragen und Gespräch" --> server
 ```
@@ -58,7 +58,7 @@ Randbedingungen:
 | Sprachmodell | Eine Schnittstelle `IChatBackend` mit zwei Umsetzungen: llama.cpp im eigenen Prozess oder ein HTTP-Server. |
 | Native Bibliotheken | llama.cpp steckt als ZIP in der App und wird beim ersten Gebrauch entpackt. So bleibt die Verteilung eine einzelne Datei. |
 | Inhalte | Nachrichten stehen im Code, Übersetzungen in einer eingebetteten JSON-Datei. Team-Tipps kommen zur Laufzeit dazu. |
-| Updates | Aus dem Team-Ordner, falls einer eingetragen ist und `Deploy.ps1` die App gebaut hat, sonst aus den GitHub-Releases. |
+| Updates | Immer aus den GitHub-Releases. Die App ersetzt ihre eigene Programmdatei. |
 
 ## 4. Bausteine
 
@@ -87,11 +87,11 @@ Alle Pfade liegen unter [`src/Chlaemmerli`](../src/Chlaemmerli).
 | `Views/` | Fenster der Büroklammer mit Sprechblase, Einstellungen, gezeichnetes Tray-Symbol, Übersetzung der XAML-Texte | `AssistantWindow`, `SettingsWindow`, `TrayIconArt`, `UiTexts` |
 | `Content/` | Katalog, gemischter Stapel, Nachrichten zur Tageszeit, Pausen, Verkleidung, Team-Tipps, Sprachen | `MessageCatalog`, `MessageDeck`, `ContextMessages`, `BreakCoach`, `Seasons`, `SharedTips`, `Texts` |
 | `Ai/` | Gespräch, die beiden Backends, Modell suchen und holen, native Laufzeit | `AiAssistant`, `LlamaBackend`, `ServerBackend`, `ModelStore`, `LlamaRuntime` |
-| `Settings/` | `settings.json`, Schlüsselbund, Autostart, lokale Kopie, beide Update-Wege | `SettingsStore`, `ServerKeys`, `Autostart`, `LocalInstall`, `UpdateCheck`, `GitHubUpdate` |
+| `Settings/` | `settings.json`, Schlüsselbund, Autostart, lokale Kopie, Updates | `SettingsStore`, `ServerKeys`, `Autostart`, `LocalInstall`, `GitHubUpdate`, `Restart` |
 | `Presence.cs` | Fragt Windows nach Präsentation, Vollbild, Mikrofon, Kamera und Leerlauf | `Presence` |
 | `AppFolders.cs`, `Diagnostics.cs` | Datenordner und Logdatei | `AppFolders`, `Diagnostics` |
 
-Ausserhalb der App liegen `Publish.ps1` (Pakete), `Deploy.ps1` (Team-Ordner) und `build/AppImageBuilder`, das AppImages ohne Linux-Werkzeuge schreibt.
+Ausserhalb der App liegen `Publish.ps1` (Pakete) und `build/AppImageBuilder`, das AppImages ohne Linux-Werkzeuge schreibt.
 
 ## 5. Laufzeitsicht
 
@@ -152,13 +152,11 @@ Protokoll, Grenzwerte und Messungen stehen unter [Chlämmerli AI](ai.md).
 
 ### 5.4 Updates
 
-| | Mit Team-Ordner | Ohne Team-Ordner |
-| --- | --- | --- |
-| Suche | `UpdateCheck`: höchster Versionsordner mit passendem Paket und gültiger Signatur (`UpdateManifest`) | `GitHubUpdate`: neuestes Release, ohne Vorabversionen |
-| Einspielen | Paket auf den Rechner kopieren, Kopie gegen die signierte Prüfsumme prüfen und starten | Paket laden, gegen `SHA256SUMS.txt` prüfen, eigene Programmdatei ersetzen, neu starten |
-| Danach | Mit Autostart ersetzt die neue Version die lokale Kopie | Die alte Datei bleibt bis zum nächsten Start als `.old` liegen |
+1. `GitHubUpdate` sucht das neueste Release, ohne Vorabversionen.
+2. Nach einem Klick auf **Jetzt aktualisieren** lädt es das Paket, prüft es gegen `SHA256SUMS.txt` und ersetzt die eigene Programmdatei.
+3. `Restart` startet die neue Version. Die alte Datei bleibt bis dahin als `.old` liegen.
 
-Beide Wege laufen eine Minute nach der Begrüssung und dann alle vier Stunden. Eingespielt wird erst nach einem Klick auf **Jetzt aktualisieren**.
+Die Suche läuft eine Minute nach der Begrüssung und dann alle vier Stunden. Ein eingetragener Team-Ordner ändert daran nichts.
 
 ## 6. Auslieferung
 
@@ -168,10 +166,9 @@ flowchart LR
     push --> audit["Prüfung der NuGet-Pakete"]
     version["Neue Version auf main<br/>oder Tag"] --> build["Tests und Publish.ps1<br/>unter Windows und macOS"]
     build --> release["GitHub-Release<br/>mit SHA256SUMS.txt"]
-    deploy["Deploy.ps1<br/>von Hand"] --> share[("Team-Ordner<br/>Windows und Linux")]
 ```
 
-Pakete aus GitHub haben keinen Team-Ordner eingetragen. `Deploy.ps1` schreibt ihn als Vorgabe in die Windows-EXE. Namen der Pakete und `SHA256SUMS.txt` gehören zur Schnittstelle mit `GitHubUpdate`. Zusätzlich baut `azure-pipelines.yml` die Pakete für Windows und Linux. Einzelheiten stehen unter [Build, Pakete und CI](deployment.md).
+Namen der Pakete und `SHA256SUMS.txt` gehören zur Schnittstelle mit `GitHubUpdate`. Zusätzlich baut `azure-pipelines.yml` die Pakete für Windows und Linux. Einzelheiten stehen unter [Build, Pakete und CI](deployment.md).
 
 ## 7. Querschnittliche Konzepte
 
@@ -179,7 +176,7 @@ Pakete aus GitHub haben keinen Team-Ordner eingetragen. `Deploy.ps1` schreibt ih
 
 - Der API-Schlüssel für den eigenen Server liegt im Schlüsselbund des Systems. In `settings.json` steht nur eine Referenz, die an die Serveradresse gebunden ist. Ist der Schlüsselbund gesperrt, bleibt die bisherige Datei unverändert.
 - Updates von GitHub und das Modell von Hugging Face behält Chlämmerli nur, wenn die SHA-256-Prüfsumme stimmt. Beim Modell ist sie im Code festgelegt.
-- Updates aus dem Team-Ordner startet Chlämmerli nur mit gültiger Signatur. Tipps, Modelle und die Verknüpfung in `latest` sind nicht signiert, wer dort schreiben darf, gehört deshalb weiterhin zum Vertrauensbereich. Der Umfang steht in der [Sicherheitsrichtlinie](../SECURITY.md#umfang).
+- Aus dem Team-Ordner kommen nur Tipps und das Sprachmodell, keine Programme. Beide sind nicht signiert, wer dort schreiben darf, gehört deshalb zum Vertrauensbereich. Der Umfang steht in der [Sicherheitsrichtlinie](../SECURITY.md#umfang).
 - `Presence` erfährt nur, ob Mikrofon oder Kamera in Gebrauch sind. Inhalte liest es nicht.
 
 ### Nebenläufigkeit

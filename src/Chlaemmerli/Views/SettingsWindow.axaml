@@ -69,7 +69,7 @@
         <StackPanel Spacing="4">
             <TextBlock Text="Team-Ordner" />
             <TextBox x:Name="TeamDirectoryBox" PlaceholderText="z.B. \\server\freigabe\Chlaemmerli" />
-            <TextBlock Text="Chlämmerli liest dort die Team-Tipps aus tips.json und schaut nach neuen Versionen. Leer = aus."
+            <TextBlock Text="Chlämmerli liest dort die Team-Tipps aus tips.json. Leer = aus."
                        Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>
         <CheckBox x:Name="UpdatesBox" Content="Auf neue Versionen hinweisen" />

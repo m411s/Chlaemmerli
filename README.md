@@ -39,7 +39,7 @@ Nach dem Start grüsst Chlämmerli und zieht sich in den Tray zurück. Ein Klick
 
 ### Team-Tipps und Updates
 
-Chlämmerli zeigt auf Wunsch eigene Tipps aus einem gemeinsamen **Team-Ordner** und findet dort neue Versionen. Ohne Team-Ordner sucht es neue Versionen in den GitHub-Releases. Einzelheiten stehen unter [Team-Tipps und Updates](docs/usage.md#team-tipps-und-updates).
+Chlämmerli zeigt auf Wunsch eigene Tipps aus einem gemeinsamen **Team-Ordner**. Neue Versionen sucht es in den GitHub-Releases. Einzelheiten stehen unter [Team-Tipps und Updates](docs/usage.md#team-tipps-und-updates).
 
 ## Lokal entwickeln
 
@@ -49,12 +49,9 @@ Die Befehle laufen aus der Projektwurzel. `global.json` wählt das .NET-11-SDK.
 dotnet run --project .\src\Chlaemmerli\Chlaemmerli.csproj
 dotnet test .\tests\Chlaemmerli.Tests\Chlaemmerli.Tests.csproj
 .\Publish.ps1 -OutputDirectory .\dist -ExecutableOnly
-pwsh .\Deploy.ps1
 ```
 
 Fertige Pakete für alle gibt es unter [Releases](https://github.com/m411s/Chlaemmerli/releases). Sie entstehen mit GitHub Actions, siehe [Build, Pakete und CI](docs/deployment.md#github-actions).
-
-`Deploy.ps1` veröffentlicht in den Team-Ordner aus `-Destination` oder der Umgebungsvariable `CHLAEMMERLI_TEAM_DIRECTORY` und schreibt ihn als Vorgabe für den Team-Ordner in die App. Gestartet wird über `latest\Chlaemmerli.lnk`.
 
 Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontrolle unter `tests\Chlaemmerli.Tests\bin\Debug\net11.0\screenshots`.
 
@@ -67,7 +64,6 @@ Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontro
 | [Chlämmerli AI (Prototyp)](docs/ai.md) | Sprachmodell, eigener Server und Messungen |
 | [Neue Tipps, Witze und Sprüche](docs/content.md) | Nachrichten und Übersetzungen ergänzen |
 | [Build, Pakete und CI](docs/deployment.md) | Pakete bauen, installieren und veröffentlichen |
-| [Anleitung auf der Freigabe](docs/share-README.md) | kopiert `Deploy.ps1` als `README.md` in den Team-Ordner |
 | [Changelog](CHANGELOG.md) | Änderungen pro Version |
 | [Datenschutz](PRIVACY.md) | Was gespeichert und gesendet wird |
 | [Sicherheitsrichtlinie](SECURITY.md) | Sicherheitslücken melden |

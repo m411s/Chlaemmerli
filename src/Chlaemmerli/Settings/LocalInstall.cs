@@ -1,9 +1,9 @@
 namespace Chlaemmerli.Settings;
 
 /// <summary>
-/// Lokale Kopie für den Autostart. Chlämmerli startet bei der Anmeldung nicht von der Dateifreigabe, sondern aus
+/// Lokale Kopie für den Autostart. Chlämmerli startet bei der Anmeldung aus
 /// <c>%LOCALAPPDATA%\Programs\Chlaemmerli</c> (Linux: <c>~/.local/share/Programs/Chlaemmerli</c>). So startet es auch, wenn
-/// das Netzlaufwerk noch nicht verbunden ist oder ein alter Versionsordner gelöscht wurde.
+/// die ursprüngliche Datei auf einem Netzlaufwerk lag oder gelöscht wurde.
 /// Startest du eine neuere Version, ersetzt sie die lokale Kopie.
 /// </summary>
 public sealed class LocalInstall(string directory)

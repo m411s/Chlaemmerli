@@ -21,10 +21,6 @@ param(
     # Einzeln oder kommagetrennt (auch über -File): win-x64, linux-x64, osx-arm64, osx-x64,
     # all (Windows und Linux), macos (beide macOS-Pakete)
     [string[]]$Runtime = @('win-x64'),
-    # Vorgabe für den Team-Ordner in den Einstellungen (Windows). Ohne sie ist der Team-Ordner anfangs leer.
-    [string]$TeamDirectory,
-    # Öffentlicher Schlüssel (Base64), mit dem die App Updates aus dem Team-Ordner prüft. Ohne ihn kommen Updates von GitHub.
-    [ValidatePattern('^[A-Za-z0-9+/]*={0,2}$')][string]$UpdatePublicKey,
     [switch]$ExecutableOnly
 )
 
@@ -202,9 +198,6 @@ foreach ($rid in $Runtime) {
             '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true',
             '-p:DebugType=embedded'
         )
-        # Ohne abschliessenden Backslash, sonst maskiert er das Anführungszeichen beim Aufruf von dotnet.
-        if ($TeamDirectory) { $publishArguments += "-p:DefaultTeamDirectory=$($TeamDirectory.Trim().TrimEnd('\', '/'))" }
-        if ($UpdatePublicKey) { $publishArguments += "-p:UpdatePublicKey=$UpdatePublicKey" }
         & dotnet @publishArguments
         if ($LASTEXITCODE -ne 0) { throw "dotnet publish für $rid ist mit Code $LASTEXITCODE fehlgeschlagen." }
 

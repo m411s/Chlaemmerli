@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -40,23 +39,10 @@ public sealed record AppSettings
     /// <summary>Nachrichten passend zur Tageszeit und Pausen-Erinnerungen.</summary>
     public bool ShowContextMessages { get; init; } = true;
 
-    /// <summary>
-    /// Vorgabe für den Team-Ordner: die Dateifreigabe, auf die Deploy.ps1 veröffentlicht. Deploy.ps1 schreibt sie beim Bauen
-    /// als Assembly-Metadatum <c>DefaultTeamDirectory</c> in die App (siehe Chlaemmerli.csproj). Ohne sie (CI, dotnet run) null.
-    /// </summary>
-    public static string? DefaultTeamDirectory { get; } = Trimmed(typeof(AppSettings).Assembly
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .FirstOrDefault(a => a.Key == nameof(DefaultTeamDirectory))?.Value);
+    /// <summary>Team-Ordner mit <c>tips.json</c> und dem Sprachmodell unter <c>ai</c>. Leer = ohne Team-Tipps.</summary>
+    public string? TeamDirectory { get; init; }
 
-    /// <summary>Name des Team-Ordners bis Version 0.10 («Clippy»), neben dem heutigen. Kann weg, wenn niemand mehr 0.10 hat.</summary>
-    private const string LegacyTeamFolderName = "Clippy";
-
-    /// <summary>
-    /// Team-Ordner mit <c>tips.json</c> und den Versionsordnern für Updates. Leer = ohne Team-Tipps und ohne Update-Hinweis.
-    /// </summary>
-    public string? TeamDirectory { get; init; } = OperatingSystem.IsWindows() ? DefaultTeamDirectory : null;
-
-    /// <summary>Beim Start und alle vier Stunden im Team-Ordner nach einer neueren Version schauen.</summary>
+    /// <summary>Beim Start und alle vier Stunden in den GitHub-Releases nach einer neueren Version schauen.</summary>
     public bool CheckForUpdates { get; init; } = true;
 
     /// <summary>Texte der Nachrichten, die über «Nicht mehr zeigen» ausgeblendet wurden.</summary>
@@ -123,32 +109,13 @@ public sealed record AppSettings
     {
         IntervalMinutes = NearestInterval(IntervalMinutes),
         AutoCloseSeconds = Math.Clamp(AutoCloseSeconds, 0, 3600),
-        TeamDirectory = NormalizedTeamDirectory(TeamDirectory),
+        TeamDirectory = Trimmed(TeamDirectory),
         AiServerUrl = Trimmed(AiServerUrl),
         AiServerModel = Trimmed(AiServerModel),
         AiServerKey = Trimmed(AiServerKey),
         HiddenMessages = HiddenMessages?.Distinct().ToList() ?? [],
         Language = Enum.IsDefined(Language) ? Language : Dialect.Hochdeutsch
     };
-
-    /// <summary>Leer wird null. Die alte Vorgabe aus «Clippy»-Zeiten (der Ordner «Clippy» neben <paramref name="defaultDirectory"/>) wird zur neuen.</summary>
-    internal static string? NormalizedTeamDirectory(string? directory, string? defaultDirectory = null)
-    {
-        defaultDirectory ??= DefaultTeamDirectory;
-        var trimmed = Trimmed(directory);
-        return trimmed is not null && defaultDirectory is not null && LegacyTeamDirectory(defaultDirectory) is { } legacy &&
-               string.Equals(trimmed.TrimEnd('\\', '/'), legacy, StringComparison.OrdinalIgnoreCase)
-            ? defaultDirectory
-            : trimmed;
-    }
-
-    /// <summary>Der Ordner «Clippy» neben <paramref name="defaultDirectory"/>. Von Hand zerlegt, weil Windows-Pfade auch unter Linux getestet werden.</summary>
-    private static string? LegacyTeamDirectory(string defaultDirectory)
-    {
-        var path = defaultDirectory.TrimEnd('\\', '/');
-        var separator = path.LastIndexOfAny(['\\', '/']);
-        return separator <= 0 ? null : path[..(separator + 1)] + LegacyTeamFolderName;
-    }
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

@@ -162,9 +162,8 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
         if (response.Content.Headers.ContentType?.MediaType == "application/json")
         {
             var whole = await reader.ReadToEndAsync(cancellation);
-            var content = Parse(whole)?["choices"]?[0]?["message"]?["content"];
-            if (content?.GetValueKind() == JsonValueKind.String)
-                yield return content.GetValue<string>();
+            if (Text(Field(Field(First(Field(Parse(whole), "choices")), "message"), "content")) is { } content)
+                yield return content;
             yield break;
         }
         while (await reader.ReadLineAsync(cancellation) is { } line)
@@ -175,11 +174,10 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
             if (data == "[DONE]")
                 yield break;
             var json = Parse(data);
-            if (json?["error"] is { } error)
+            if (Field(json, "error") is { } error)
                 throw new AiUnavailableException(Texts.F("Der Server {0} meldet einen Fehler: {1}", Host(response), Message(error)));
             // Nur «content». Was ein Modell vorher denkt, steht in «reasoning_content» (LM Studio) oder «reasoning» (ollama).
-            var content = json?["choices"]?[0]?["delta"]?["content"];
-            if (content?.GetValueKind() == JsonValueKind.String && content.GetValue<string>() is { Length: > 0 } text)
+            if (Text(Field(Field(First(Field(json, "choices")), "delta"), "content")) is { Length: > 0 } text)
                 yield return text;
         }
     }
@@ -200,9 +198,36 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
     }
 
     private static string Message(JsonNode error) =>
-        error["message"]?.GetValueKind() == JsonValueKind.String ? error["message"]!.GetValue<string>()
-        : error.GetValueKind() == JsonValueKind.String ? error.GetValue<string>()
-        : error.ToJsonString();
+        Text(Field(error, "message")) ?? Text(error) ?? error.ToJsonString();
+
+    // Was der Server schickt, kann jede Form haben. Der Indexer von JsonNode wirft, wenn sie nicht passt (etwa «[]» statt
+    // «{…}»), darum hier: passt es nicht, ist es null.
+
+    private static JsonNode? Field(JsonNode? node, string name)
+    {
+        try
+        {
+            return node is JsonObject json && json.TryGetPropertyValue(name, out var value) ? value : null;
+        }
+        catch (ArgumentException)
+        {
+            return null; // Derselbe Name kommt doppelt vor.
+        }
+    }
+
+    private static JsonNode? First(JsonNode? node) => node is JsonArray { Count: > 0 } array ? array[0] : null;
+
+    private static string? Text(JsonNode? node)
+    {
+        try
+        {
+            return node?.GetValueKind() == JsonValueKind.String ? node.GetValue<string>() : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null; // Ungültiges Unicode, etwa ein halbes Ersatzzeichenpaar.
+        }
+    }
 
     private void Authorize(HttpRequestMessage request)
     {
@@ -218,15 +243,26 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
         if (server.ApiKey is { } key)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         using var response = await SendOrExplainAsync(http, server, request, cancellation);
-        var body = await response.Content.ReadAsStringAsync(cancellation);
+        string body;
+        try
+        {
+            body = await response.Content.ReadAsStringAsync(cancellation);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or InvalidOperationException)
+        {
+            // Die Verbindung bricht mitten in der Antwort ab, oder der Server nennt einen Zeichensatz, den es nicht gibt.
+            Diagnostics.Write("Chlämmerli AI", error.ToString());
+            throw NotCompatible(server);
+        }
         if (!response.IsSuccessStatusCode)
             throw Explain(server, response.StatusCode, Detail(body));
-        if (Parse(body)?["data"] is not JsonArray data)
-            throw new AiUnavailableException(Texts.F("{0} antwortet, aber nicht wie ein OpenAI-kompatibler Server. Stimmt die Adresse?",
-                server.Host));
-        return data.Select(m => m?["id"]).Where(id => id?.GetValueKind() == JsonValueKind.String)
-            .Select(id => id!.GetValue<string>()).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (Field(Parse(body), "data") is not JsonArray data)
+            throw NotCompatible(server);
+        return data.Select(m => Text(Field(m, "id"))).OfType<string>().Order(StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    private static AiUnavailableException NotCompatible(AiServer server) =>
+        new(Texts.F("{0} antwortet, aber nicht wie ein OpenAI-kompatibler Server. Stimmt die Adresse?", server.Host));
 
     private static async Task<HttpResponseMessage> SendOrExplainAsync(HttpClient http, AiServer server, HttpRequestMessage request,
         CancellationToken cancellation)
@@ -263,7 +299,7 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
     /// <summary>Die Fehlermeldung des Servers, gekürzt. OpenAI und ollama schreiben <c>{"error": {"message": …}}</c>.</summary>
     private static string Detail(string body)
     {
-        var text = Parse(body)?["error"] is { } error ? Message(error) : body.Trim();
+        var text = Field(Parse(body), "error") is { } error ? Message(error) : body.Trim();
         return text.Length > 200 ? text[..200] + " …" : text;
     }
 

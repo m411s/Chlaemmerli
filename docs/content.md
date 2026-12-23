@@ -26,7 +26,7 @@ Fehlt eine Übersetzung trotzdem, zeigt Chlämmerli den hochdeutschen Text. Seis
 
 ## Team-Tipps in tips.json
 
-Ohne neue Version geht es über `tips.json` im Team-Ordner (der Ordner, auf den `Deploy.ps1` veröffentlicht). Chlämmerli liest die Datei alle fünf Minuten neu, wenn sie sich geändert hat. Eine Vorlage mit Beispielen liegt in [tips.example.json](tips.example.json). Ein Test prüft, dass sie gültig ist.
+Ohne neue Version geht es über `tips.json` im Team-Ordner. Chlämmerli liest die Datei alle fünf Minuten neu, wenn sie sich geändert hat. Eine Vorlage mit Beispielen liegt in [tips.example.json](tips.example.json). Ein Test prüft, dass sie gültig ist.
 
 ```json
 {
