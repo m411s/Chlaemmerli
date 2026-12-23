@@ -84,7 +84,7 @@
             <TextBlock x:Name="BuiltInHint" Text="Das Modell (ca. 1 GB) holt Chlämmerli nach deiner Bestätigung aus dem Unterordner «ai» des Team-Ordners, sonst lädt es dasselbe Modell von Hugging Face herunter. Es läuft nur auf diesem Rechner, deine Fragen gehen nicht ins Internet. Nach 10 Minuten ohne Frage gibt Chlämmerli den Speicher wieder frei."
                        Foreground="{DynamicResource SubtleText}" TextWrapping="Wrap" FontSize="12" Margin="28,-4,0,0" />
             <RadioButton x:Name="AiServerRadio" GroupName="AiSource" Content="Eigener Server (OpenAI-kompatibel)" />
-            <Grid x:Name="ServerPanel" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10"
+            <Grid x:Name="ServerPanel" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10"
                   Margin="28,-2,0,0">
                 <TextBlock Text="Adresse" VerticalAlignment="Center" />
                 <TextBox x:Name="ServerUrlBox" Grid.Column="1" PlaceholderText="z.B. http://localhost:1234/v1" />
@@ -96,10 +96,13 @@
                 <TextBlock Grid.Row="2" Text="API-Schlüssel" VerticalAlignment="Center" />
                 <TextBox x:Name="ServerKeyBox" Grid.Row="2" Grid.Column="1" PasswordChar="●" PlaceholderText="nur falls verlangt" />
 
-                <Button x:Name="TestServerButton" Grid.Row="3" Grid.Column="1" Content="Verbindung testen" Click="TestServerClicked" />
-                <TextBlock x:Name="ServerStatus" Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" FontSize="12" IsVisible="False" />
+                <TextBlock x:Name="ServerWarning" Grid.Row="3" Grid.Column="1" Foreground="{DynamicResource ErrorText}" TextWrapping="Wrap" FontSize="12"
+                           IsVisible="False" />
 
-                <TextBlock Grid.Row="5" Grid.ColumnSpan="2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SubtleText}"
+                <Button x:Name="TestServerButton" Grid.Row="4" Grid.Column="1" Content="Verbindung testen" Click="TestServerClicked" />
+                <TextBlock x:Name="ServerStatus" Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" FontSize="12" IsVisible="False" />
+
+                <TextBlock Grid.Row="6" Grid.ColumnSpan="2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SubtleText}"
                            Text="Etwa LM Studio (Port 1234) oder ollama (Port 11434). Deine Fragen gehen an diesen Server, Chlämmerli lädt dann kein Modell herunter. Der API-Schlüssel wird im Systemschlüsselbund gespeichert." />
             </Grid>
         </StackPanel>

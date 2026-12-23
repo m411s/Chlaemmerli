@@ -451,16 +451,25 @@ public sealed class App : Application
     private void OfferModelCopy(ModelSource source, bool hasLocal)
     {
         var size = ModelStore.FormatSize(source.Length);
+        Say(new Message(MessageKind.Tip, "Frag Chlämmerli", CopyOffer(source, hasLocal)),
+            action: new BubbleAction(Texts.F(source.IsDownload ? "Herunterladen ({0})" : "Kopieren ({0})", size), () => InstallModel(source)),
+            closeLabel: Texts.L("Später"));
+        offeredCopy = source.Origin + "|" + source.Length;
+    }
+
+    /// <summary>Die Frage vor dem Kopieren oder Herunterladen. Ohne Prüfsumme sagt sie dazu, dass das Modell ungeprüft ist.</summary>
+    internal static string CopyOffer(ModelSource source, bool hasLocal)
+    {
+        var size = ModelStore.FormatSize(source.Length);
         var text = source.IsDownload
             ? Texts.F("Für «Frag Chlämmerli» brauche ich zuerst ein Gehirn: ein Sprachmodell von {0} (Qwen2.5 von Hugging Face). " +
                       "Soll ich es aus dem Internet laden? Das passiert nur einmal.", size)
             : hasLocal
                 ? Texts.F("Im Team-Ordner liegt ein neues Gehirn für mich ({0}). Soll ich es auf diesen Rechner kopieren? Das alte lösche ich danach.", size)
                 : Texts.F("Für «Frag Chlämmerli» muss ich zuerst mein Gehirn auf diesen Rechner kopieren: {0} aus dem Team-Ordner. Das passiert nur einmal.", size);
-        Say(new Message(MessageKind.Tip, "Frag Chlämmerli", text),
-            action: new BubbleAction(Texts.F(source.IsDownload ? "Herunterladen ({0})" : "Kopieren ({0})", size), () => InstallModel(source)),
-            closeLabel: Texts.L("Später"));
-        offeredCopy = source.Origin + "|" + source.Length;
+        return source.Sha256 is null
+            ? text + " " + Texts.L("Achtung: Dieses Modell kenne ich nicht und kann es nicht prüfen.")
+            : text;
     }
 
     private async void InstallModel(ModelSource source)

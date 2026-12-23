@@ -83,7 +83,35 @@ public sealed class ServerBackendTests
     [InlineData("ftp://localhost/v1")]
     [InlineData("http://localhost:1234/v1?key=1")]
     [InlineData("http://")]
+    [InlineData("http://anna:geheim@ai.intern/v1")]
+    [InlineData("anna:geheim@ai.intern")]
+    [InlineData("https://token@ai.intern/v1")]
     public void Url_RejectsNonsense(string input) => Assert.False(AiServer.TryParseUrl(input, out _));
+
+    [Theory]
+    [InlineData("http://anna:geheim@ai.intern:8080/v1", "http://ai.intern:8080/v1")]
+    [InlineData("anna:geheim@ai.intern", "ai.intern")]
+    [InlineData("https://token@ai.intern", "https://ai.intern")]
+    [InlineData("http://anna:p@ss@ai.intern/v1", "http://ai.intern/v1")]
+    [InlineData("http://anna:ge/heim@ai.intern/v1", "http://ai.intern/v1")]
+    [InlineData("http://ai.intern/@team/v1", "http://ai.intern/@team/v1")]
+    [InlineData("localhost:1234", "localhost:1234")]
+    [InlineData("@", "")]
+    [InlineData("http://", "http://")]
+    [InlineData("/", "/")]
+    [InlineData("", "")]
+    [InlineData(null, null)]
+    public void Url_WithoutCredentials(string? input, string? expected) =>
+        Assert.Equal(expected, AiServer.WithoutCredentials(input));
+
+    [Theory]
+    [InlineData("http://ai.intern/v1", true)]
+    [InlineData("http://192.168.1.20:1234/v1", true)]
+    [InlineData("https://ai.intern/v1", false)]
+    [InlineData("http://localhost:1234/v1", false)]
+    [InlineData("http://127.0.0.1:1234/v1", false)]
+    [InlineData("http://[::1]:1234/v1", false)]
+    public void Url_IsExposed(string url, bool expected) => Assert.Equal(expected, AiServer.IsExposed(new Uri(url)));
 
     [Fact]
     public void Server_NeedsAddressAndModel()
@@ -541,6 +569,54 @@ public sealed class ServerBackendTests
         WaitFor(() => window.FindControl<Button>("TestServerButton")!.IsEnabled);
         Assert.Contains("Stimmt die Adresse?", window.FindControl<TextBlock>("ServerStatus")!.Text);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void SettingsWindow_WarnsAboutUnencryptedServers()
+    {
+        var window = new SettingsWindow(new AppSettings { AiEnabled = true, AiUseServer = true, AiServerUrl = "http://localhost:1234/v1" });
+        window.Show();
+        var warning = window.FindControl<TextBlock>("ServerWarning")!;
+        var url = window.FindControl<TextBox>("ServerUrlBox")!;
+        Assert.False(warning.IsVisible);
+
+        url.Text = "ai.intern:1234";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(warning.IsVisible);
+        Assert.DoesNotContain("API-Schlüssel", warning.Text);
+
+        window.FindControl<TextBox>("ServerKeyBox")!.Text = "geheim";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("API-Schlüssel", warning.Text);
+        Capture(window, "settings-server-warning");
+
+        url.Text = "https://ai.intern/v1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(warning.IsVisible);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void SettingsWindow_RejectsCredentialsInTheAddress()
+    {
+        var fake = new FakeServer(Status(HttpStatusCode.OK, """{"data":[]}"""));
+        var window = new SettingsWindow(new AppSettings { AiEnabled = true, AiUseServer = true, AiServerModel = "qwen3-4b" })
+        {
+            ServerClient = new HttpClient(fake)
+        };
+        window.Show();
+        window.FindControl<TextBox>("ServerUrlBox")!.Text = "http://anna:geheim@ai.intern/v1";
+        Click(window, "TestServerButton");
+        Assert.Contains("eigenes Feld", window.FindControl<TextBlock>("ServerStatus")!.Text);
+        Assert.Empty(fake.Requests);
+        Click(window, "SaveButton");
+        Assert.Null(window.Result);
+        Assert.Contains("eigenes Feld", window.FindControl<TextBlock>("ErrorText")!.Text);
+
+        // Mit dem eingebauten Modell prüft das Fenster die Adresse nicht, speichert die Zugangsdaten aber trotzdem nicht.
+        window.FindControl<RadioButton>("AiBuiltInRadio")!.IsChecked = true;
+        Click(window, "SaveButton");
+        Assert.Equal("http://ai.intern/v1", window.Result!.AiServerUrl);
     }
 
     private static void Click(Window window, string name) =>

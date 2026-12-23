@@ -59,6 +59,9 @@ public partial class SettingsWindow : Window
         AiBox.IsCheckedChanged += (_, _) => EnableAiChoices();
         AiServerRadio.IsCheckedChanged += (_, _) => EnableAiChoices();
         EnableAiChoices();
+        ServerUrlBox.TextChanged += (_, _) => WarnIfExposed();
+        ServerKeyBox.TextChanged += (_, _) => WarnIfExposed();
+        WarnIfExposed();
         Closed += (_, _) => serverTest?.Cancel();
         Opened += (_, _) => FitScreen();
         ShowHiddenCount(settings.HiddenMessages.Count);
@@ -79,6 +82,18 @@ public partial class SettingsWindow : Window
         BuiltInHint.IsVisible = !ServerPanel.IsVisible;
     }
 
+    /// <summary>Warnt schon beim Tippen, wenn Fragen und Schlüssel unverschlüsselt an einen anderen Rechner gehen.</summary>
+    private void WarnIfExposed()
+    {
+        ServerWarning.IsVisible = AiServer.TryParseUrl(ServerUrlBox.Text, out var url) && AiServer.IsExposed(url);
+        ServerWarning.Text = string.IsNullOrWhiteSpace(ServerKeyBox.Text)
+            ? Texts.L("Nicht verschlüsselt: Andere im Netz können deine Fragen mitlesen. Nimm wenn möglich eine Adresse mit https://.")
+            : Texts.L("Nicht verschlüsselt: Andere im Netz können deine Fragen und den API-Schlüssel mitlesen. Nimm wenn möglich eine Adresse mit https://.");
+    }
+
+    private static string CredentialsInUrl =>
+        Texts.L("Benutzername und Passwort gehören nicht in die Adresse. Ein API-Schlüssel hat ein eigenes Feld.");
+
     /// <summary>Holt die Modelle des Servers. Ist noch keins eingetragen, nimmt es das erste.</summary>
     private async void TestServerClicked(object? sender, RoutedEventArgs e)
     {
@@ -86,7 +101,7 @@ public partial class SettingsWindow : Window
         var cancel = serverTest = new CancellationTokenSource();
         if (!AiServer.TryParseUrl(ServerUrlBox.Text, out var url))
         {
-            ShowServerStatus(Texts.L("Diese Adresse verstehe ich nicht."), ok: false);
+            ShowServerStatus(AiServer.HasCredentials(ServerUrlBox.Text) ? CredentialsInUrl : Texts.L("Diese Adresse verstehe ich nicht."), ok: false);
             return;
         }
         // Für die Liste der Modelle braucht es noch keins.
@@ -193,7 +208,9 @@ public partial class SettingsWindow : Window
         {
             if (!AiServer.TryParseUrl(serverUrl, out var url))
             {
-                ShowError(Texts.L("Bitte gib die Adresse des Servers an, etwa http://localhost:1234/v1."));
+                ShowError(AiServer.HasCredentials(serverUrl)
+                    ? CredentialsInUrl
+                    : Texts.L("Bitte gib die Adresse des Servers an, etwa http://localhost:1234/v1."));
                 return;
             }
             if (string.IsNullOrWhiteSpace(ServerModelBox.Text))

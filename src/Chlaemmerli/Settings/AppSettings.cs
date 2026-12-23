@@ -110,14 +110,14 @@ public sealed record AppSettings
         IntervalMinutes = NearestInterval(IntervalMinutes),
         AutoCloseSeconds = Math.Clamp(AutoCloseSeconds, 0, 3600),
         TeamDirectory = Trimmed(TeamDirectory),
-        AiServerUrl = Trimmed(AiServerUrl),
+        AiServerUrl = Trimmed(Ai.AiServer.WithoutCredentials(Trimmed(AiServerUrl))),
         AiServerModel = Trimmed(AiServerModel),
         AiServerKey = Trimmed(AiServerKey),
         HiddenMessages = HiddenMessages?.Distinct().ToList() ?? [],
         Language = Enum.IsDefined(Language) ? Language : Dialect.Hochdeutsch
     };
 
-    private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+    internal static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     /// <summary>Bildet einen beliebigen Wert (etwa aus einer älteren settings.json) auf die nächste wählbare Stufe ab.</summary>
     internal static int NearestInterval(int minutes) =>
@@ -160,8 +160,10 @@ public sealed class SettingsStore
             if (!File.Exists(path))
                 return new AppSettings();
             var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException();
-            var settings = (json.Deserialize<AppSettings>(Options) ?? new AppSettings()).Normalized();
-            loadedUrl = settings.AiServerUrl;
+            var stored = json.Deserialize<AppSettings>(Options) ?? new AppSettings();
+            var settings = stored.Normalized();
+            // Der Schlüsselbund kennt den Schlüssel unter der Adresse, wie sie in der Datei steht.
+            loadedUrl = AppSettings.Trimmed(stored.AiServerUrl);
             keyId = json["ServerKeyId"]?.Deserialize<Guid>().ToString("D");
             KeyUnavailable = false;
             loadedKey = null;
@@ -181,12 +183,25 @@ public sealed class SettingsStore
                 Diagnostics.Write("Einstellungen", "Systemschlüsselbund nicht verfügbar. Einstellungen bleiben erhalten.");
                 return settings;
             }
-            return settings with { AiServerKey = loadedKey };
+            settings = settings with { AiServerKey = loadedKey };
+            if (loadedUrl != settings.AiServerUrl)
+                RemoveCredentials(settings);
+            return settings;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
             Diagnostics.Write("Einstellungen", error.Message);
             return new AppSettings();
+        }
+    }
+
+    /// <summary>Ältere Versionen speicherten Zugangsdaten in der Serveradresse mit. Schreibt die Datei ohne sie neu.</summary>
+    private void RemoveCredentials(AppSettings settings)
+    {
+        try { Save(settings); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.Write("Einstellungen", error.Message);
         }
     }
 

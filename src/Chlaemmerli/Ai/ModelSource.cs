@@ -15,8 +15,13 @@ internal sealed record ModelSource(
     string? Sha256 = null,
     bool IsDownload = false)
 {
+    /// <summary>
+    /// Ein Modell aus dem Team-Ordner. Heisst es wie das Standardmodell, muss es auch dieselbe Prüfsumme haben.
+    /// Von anderen Modellen kennt Chlämmerli keine.
+    /// </summary>
     public static ModelSource FromFile(FileInfo file) => new(file.Name, file.Length, file.FullName,
-        _ => Task.FromResult<Stream>(new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, useAsync: true)));
+        _ => Task.FromResult<Stream>(new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, useAsync: true)),
+        string.Equals(file.Name, ModelDownload.FileName, StringComparison.OrdinalIgnoreCase) ? ModelDownload.Sha256 : null);
 }
 
 /// <summary>

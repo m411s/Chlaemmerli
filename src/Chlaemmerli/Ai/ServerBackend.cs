@@ -20,6 +20,29 @@ internal sealed record AiServer(Uri BaseUrl, string Model, string? ApiKey)
     /// <summary>Läuft der Server auf diesem Rechner? Dann verlassen die Fragen den Rechner nicht.</summary>
     public bool IsLocal => BaseUrl.IsLoopback;
 
+    /// <summary>Gehen Fragen und API-Schlüssel unverschlüsselt durchs Netz?</summary>
+    public static bool IsExposed(Uri url) => url.Scheme == Uri.UriSchemeHttp && !url.IsLoopback;
+
+    /// <summary>
+    /// Entfernt Zugangsdaten aus einer Adresse (<c>http://name:passwort@server</c>). Sie gehören nicht in
+    /// <c>settings.json</c>, und der HttpClient schickt sie ohnehin nicht mit. Geht auch mit halb getippten Adressen.
+    /// </summary>
+    public static string? WithoutCredentials(string? text)
+    {
+        if (text is null)
+            return null;
+        var scheme = text.IndexOf("://", StringComparison.Ordinal);
+        var start = scheme < 0 ? 0 : scheme + 3;
+        // Ein @ im Pfad einer gültigen Adresse gehört nicht zu den Zugangsdaten. Ist die Adresse ungültig, könnte es
+        // ein Passwort mit / sein, dann lieber zu viel entfernen.
+        var valid = Uri.TryCreate(scheme < 0 ? "http://" + text : text, UriKind.Absolute, out _);
+        var end = valid ? text.IndexOfAny(['/', '\\', '?', '#'], start) : -1;
+        var at = (end < 0 ? text : text[..end]).LastIndexOf('@');
+        return at < start ? text : text[..start] + text[(at + 1)..];
+    }
+
+    public static bool HasCredentials(string? text) => WithoutCredentials(text) != text;
+
     public static AiServer? Create(string? url, string? model, string? apiKey) =>
         TryParseUrl(url, out var baseUrl) && !string.IsNullOrWhiteSpace(model)
             ? new AiServer(baseUrl, model.Trim(), string.IsNullOrWhiteSpace(apiKey) ? null : apiKey.Trim())
@@ -33,7 +56,7 @@ internal sealed record AiServer(Uri BaseUrl, string Model, string? ApiKey)
     {
         url = null!;
         text = text?.Trim();
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(text) || HasCredentials(text))
             return false;
         if (!text.Contains("://", StringComparison.Ordinal))
             text = "http://" + text;
@@ -305,7 +328,7 @@ internal sealed class ServerBackend(AiServer server, HttpClient? client = null) 
 
     internal static AiUnavailableException Explain(AiServer server, HttpStatusCode status, string detail)
     {
-        Diagnostics.Write("Chlämmerli AI", $"{server.BaseUrl}: {(int)status} {detail}");
+        Diagnostics.Write("Chlämmerli AI", $"{server.Host}: {(int)status} {detail}");
         return status switch
         {
             HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>
