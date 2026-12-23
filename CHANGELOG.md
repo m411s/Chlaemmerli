@@ -4,6 +4,8 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
+## 0.17.0 – 2026-12-23
+
 - **Entfernt:** Updates über den Team-Ordner, samt `Deploy.ps1`. Neue Versionen kommen immer aus den GitHub-Releases, auch mit eingetragenem Team-Ordner. Team-Tipps und Sprachmodell liest Chlämmerli weiterhin von dort. Wer Version 0.15.0 oder älter mit Team-Ordner nutzt, lädt die neueste Version einmal von Hand herunter.
 - **Behoben:** «Verbindung testen» bringt Chlämmerli nicht mehr zum Absturz, wenn der KI-Server unerwartet antwortet. Stattdessen steht dort, was nicht stimmt.
 
