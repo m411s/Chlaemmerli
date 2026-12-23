@@ -175,7 +175,7 @@ Namen der Pakete und `SHA256SUMS.txt` gehören zur Schnittstelle mit `GitHubUpda
 ### Sicherheit und Datenschutz
 
 - Der API-Schlüssel für den eigenen Server liegt im Schlüsselbund des Systems. In `settings.json` steht nur eine Referenz, die an die Serveradresse gebunden ist. Ist der Schlüsselbund gesperrt, bleibt die bisherige Datei unverändert.
-- Updates von GitHub und das Modell von Hugging Face behält Chlämmerli nur, wenn die SHA-256-Prüfsumme stimmt. Beim Modell ist sie im Code festgelegt.
+- Updates von GitHub und das Modell von Hugging Face behält Chlämmerli nur, wenn die SHA-256-Prüfsumme stimmt. Beim Modell ist sie im Code festgelegt. Sie gilt auch für das Standardmodell aus dem Team-Ordner.
 - Aus dem Team-Ordner kommen nur Tipps und das Sprachmodell, keine Programme. Beide sind nicht signiert, wer dort schreiben darf, gehört deshalb zum Vertrauensbereich. Der Umfang steht in der [Sicherheitsrichtlinie](../SECURITY.md#umfang).
 - `Presence` erfährt nur, ob Mikrofon oder Kamera in Gebrauch sind. Inhalte liest es nicht.
 

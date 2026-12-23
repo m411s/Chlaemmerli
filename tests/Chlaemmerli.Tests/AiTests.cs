@@ -178,6 +178,34 @@ public sealed class AiTests : IDisposable
         Assert.Empty(Directory.GetFiles(Local));
     }
 
+    [Theory]
+    [InlineData("qwen2.5-1.5b-instruct-q4_k_m.gguf")]
+    [InlineData("Qwen2.5-1.5B-Instruct-Q4_K_M.gguf")]
+    public async Task CopyAsync_StandardModelWithOtherContent_KeepsNothing(string name)
+    {
+        Directory.CreateDirectory(Local);
+        File.WriteAllBytes(Path.Combine(Local, "alt.gguf"), [1, 2, 3]);
+        PutSharedModel(name, 1000);
+        var store = new ModelStore(Local);
+        var error = await Assert.ThrowsAsync<AiUnavailableException>(() =>
+            store.CopyAsync(store.PendingCopy(Team)!, null, CancellationToken.None));
+        Assert.Contains("Prüfsumme", error.Message);
+        Assert.Equal(["alt.gguf"], Directory.GetFiles(Local).Select(Path.GetFileName));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CopyOffer_SaysWhenTheModelIsUnverified(bool hasLocal)
+    {
+        PutSharedModel("eigenes.gguf", 1000);
+        PutSharedModel(ModelDownload.FileName, 1000);
+        ModelSource Shared(string name) => ModelSource.FromFile(new FileInfo(Path.Combine(Team, "ai", name)));
+        Assert.Contains("nicht prüfen", App.CopyOffer(Shared("eigenes.gguf"), hasLocal));
+        Assert.DoesNotContain("nicht prüfen", App.CopyOffer(Shared(ModelDownload.FileName), hasLocal));
+        Assert.DoesNotContain("nicht prüfen", App.CopyOffer(ModelDownload.Source(), hasLocal));
+    }
+
     // ── Herunterladen ──
 
     private sealed class StubHandler(HttpStatusCode status, byte[] body) : HttpMessageHandler

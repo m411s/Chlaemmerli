@@ -16,7 +16,7 @@ Chlämmerli ist eine quelloffene Desktop-App und hat keine eigenen Server.
 | --- | --- | --- |
 | `api.github.com` und `github.com` | Eine Minute nach dem Start, danach alle vier Stunden und bei **Nach Updates suchen**. Beim Aktualisieren auch der Download. **Auf neue Versionen hinweisen** schaltet die automatische Abfrage aus. | Eine normale Webanfrage mit der Version von Chlämmerli. GitHub sieht deine IP-Adresse, siehe [Datenschutzerklärung von GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). |
 | `huggingface.co` | Nur nach deiner Bestätigung, wenn im Team-Ordner kein Sprachmodell liegt | Eine normale Webanfrage mit der Version von Chlämmerli. Hugging Face sieht deine IP-Adresse. |
-| Dein eigener KI-Server | Nur wenn du ihn einträgst: bei jeder Frage und bei **Verbindung testen** | Deine Frage mit dem bisherigen Gespräch (zusammen höchstens drei Fragen), die Anweisung an das Modell und der API-Schlüssel, falls eingetragen. Bei einer Adresse mit `http://` ist die Verbindung nicht verschlüsselt. |
+| Dein eigener KI-Server | Nur wenn du ihn einträgst: bei jeder Frage und bei **Verbindung testen** | Deine Frage mit dem bisherigen Gespräch (zusammen höchstens drei Fragen), die Anweisung an das Modell und der API-Schlüssel, falls eingetragen. Bei einer Adresse mit `http://` ist die Verbindung nicht verschlüsselt. Chlämmerli warnt davor, ausser der Server läuft auf deinem Rechner. |
 | Team-Ordner | Alle fünf Minuten für `tips.json`, beim Kopieren des Sprachmodells | Nichts. Chlämmerli liest dort nur. |
 
 ## Was auf deinem Rechner liegt

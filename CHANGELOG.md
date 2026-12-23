@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
+- **Sicherheit:** Das Standardmodell aus dem Team-Ordner behält Chlämmerli nur, wenn die Prüfsumme stimmt. Bei anderen Modellen sagt die Blase, dass sie ungeprüft sind.
+- **Sicherheit:** Die Einstellungen warnen, wenn Fragen und API-Schlüssel unverschlüsselt an einen KI-Server auf einem anderen Rechner gehen.
+- **Sicherheit:** Benutzername und Passwort in der Adresse des KI-Servers nimmt Chlämmerli nicht mehr an und entfernt bereits gespeicherte beim Start aus `settings.json`. Im Log steht nur noch der Name des Servers. Wer solche Zugangsdaten eingetragen hatte, ändert sie am besten: Kopien der alten Datei, etwa in Backups, enthalten sie weiterhin.
+
 ## 0.17.0 – 2026-12-23
 
 - **Entfernt:** Updates über den Team-Ordner, samt `Deploy.ps1`. Neue Versionen kommen immer aus den GitHub-Releases, auch mit eingetragenem Team-Ordner. Team-Tipps und Sprachmodell liest Chlämmerli weiterhin von dort. Wer Version 0.15.0 oder älter mit Team-Ordner nutzt, lädt die neueste Version einmal von Hand herunter.

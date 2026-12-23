@@ -41,6 +41,38 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void Load_RemovesCredentialsFromTheServerAddressAndKeepsTheKey()
+    {
+        const string old = "http://anna:geheim@ai.intern/v1";
+        var id = Guid.NewGuid().ToString("D");
+        var keys = new MemoryKeys { Entries = { [(id, old)] = "api-key" } };
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, $$"""{"AiServerUrl":"{{old}}","ServerKeyId":"{{id}}"}""");
+
+        var settings = new SettingsStore(FilePath, keys).Load();
+        Assert.Equal("http://ai.intern/v1", settings.AiServerUrl);
+        Assert.Equal("api-key", settings.AiServerKey);
+        Assert.DoesNotContain("geheim", File.ReadAllText(FilePath));
+        Assert.Equal("http://ai.intern/v1", Assert.Single(keys.Entries).Key.Item2);
+        Assert.Equal("api-key", new SettingsStore(FilePath, keys).Load().AiServerKey);
+    }
+
+    [Fact]
+    public void Load_WithCredentialsAndLockedKeyring_KeepsTheFileForNextTime()
+    {
+        const string old = "http://anna:geheim@ai.intern/v1";
+        var id = Guid.NewGuid().ToString("D");
+        var keys = new MemoryKeys { Entries = { [(id, old)] = "api-key" }, Locked = true };
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, $$"""{"AiServerUrl":"{{old}}","ServerKeyId":"{{id}}"}""");
+
+        Assert.Equal("http://ai.intern/v1", new SettingsStore(FilePath, keys).Load().AiServerUrl);
+        keys.Locked = false;
+        Assert.Equal("api-key", new SettingsStore(FilePath, keys).Load().AiServerKey);
+        Assert.DoesNotContain("geheim", File.ReadAllText(FilePath));
+    }
+
+    [Fact]
     public void LockedKeyringNeverWritesNewPlaintext()
     {
         var keys = new MemoryKeys { Locked = true };
