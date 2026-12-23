@@ -67,10 +67,11 @@ Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontro
 | [Changelog](CHANGELOG.md) | Änderungen pro Version |
 | [Datenschutz](PRIVACY.md) | Was gespeichert und gesendet wird |
 | [Sicherheitsrichtlinie](SECURITY.md) | Sicherheitslücken melden |
+| [Sicherheitsprüfung](docs/security-review.md) | Bedrohungsmodell, behobene Befunde und Schutzmassnahmen |
 
 ## Sicherheit und Datenschutz
 
-Sicherheitslücken bitte vertraulich melden, wie in der [Sicherheitsrichtlinie](SECURITY.md) beschrieben. Eine vollständige Sicherheitsanalyse gibt es noch nicht.
+Sicherheitslücken bitte vertraulich melden, wie in der [Sicherheitsrichtlinie](SECURITY.md) beschrieben. Behobene Befunde stehen in der [Sicherheitsprüfung](docs/security-review.md).
 
 Ab Version 0.15.0 liegt der API-Schlüssel für einen eigenen KI-Server im Schlüsselbund des Systems. Bis und mit Version 0.14.0 steht er unverschlüsselt in `settings.json`. Mehr dazu steht unter [Datenschutz](PRIVACY.md).
 

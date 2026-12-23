@@ -27,7 +27,7 @@ public enum PackageKind
 public sealed record GitHubRelease(Version Version, string PackageName, Uri PackageUrl, Uri? ChecksumsUrl);
 
 /// <summary>
-/// Updates aus den GitHub-Releases, für Installationen ohne Team-Ordner. Chlämmerli lädt das Paket für sein System,
+/// Updates aus den GitHub-Releases. Chlämmerli lädt das Paket für sein System,
 /// prüft es gegen SHA256SUMS.txt aus demselben Release und ersetzt dann die eigene Programmdatei: Die laufende Datei
 /// wird zu «.old» umbenannt (das erlauben Windows, Linux und macOS), die neue nimmt ihren Platz ein. Unter macOS ist das
 /// die Programmdatei in Chlaemmerli.app/Contents/MacOS, das Bündel drumherum bleibt. Die neue Version

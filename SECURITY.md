@@ -22,4 +22,4 @@ Sicherheitskorrekturen gibt es nur für die neueste Version.
 
 Dazu gehört, wie Chlämmerli mit Dateien aus dem Team-Ordner (`tips.json`, Sprachmodelle), dem heruntergeladenen Sprachmodell und seiner Prüfsumme, Updates aus den GitHub-Releases (Download, Prüfung gegen `SHA256SUMS.txt`, Ersetzen der Programmdatei), dem Autostart-Eintrag und dem API-Schlüssel für den eigenen KI-Server umgeht. Fehler in Avalonia, LLamaSharp, llama.cpp oder im verwendeten KI-Server gehören zu den jeweiligen Projekten. Was ein Sprachmodell antwortet, ist keine Sicherheitslücke.
 
-Was Chlämmerli speichert und sendet, steht unter [Datenschutz](PRIVACY.md).
+Behobene Befunde stehen in der [Sicherheitsprüfung](docs/security-review.md). Was Chlämmerli speichert und sendet, steht unter [Datenschutz](PRIVACY.md).
