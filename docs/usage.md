@@ -26,7 +26,7 @@ Herunterladen und starten: siehe [README](../README.md#herunterladen).
 | Blase schliesst nach … Sekunden (0 = nie) | 60 |
 | Tipps / Witze / Sprüche | alle ein |
 | Passend zur Tageszeit und Pausen-Erinnerungen | ein |
-| Team-Ordner | der Ordner, auf den `Deploy.ps1` veröffentlicht hat (Linux und eigene Builds: leer) |
+| Team-Ordner | leer |
 | Auf neue Versionen hinweisen | ein |
 | «Frag Chlämmerli» einschalten | ein |
 | Eingebautes Sprachmodell oder eigener Server (Adresse, Modell, API-Schlüssel) | eingebautes Sprachmodell |
@@ -39,7 +39,7 @@ Chlämmerli spricht Hochdeutsch, Bärndütsch, Seislerdütsch oder Englisch. Die
 
 ### Autostart
 
-Beim Einschalten kopiert sich Chlämmerli nach `%LOCALAPPDATA%\Programs\Chlaemmerli` (Linux: `~/.local/share/Programs/Chlaemmerli`, macOS: `~/Library/Application Support/Programs/Chlaemmerli`) und trägt diese lokale Kopie ein. So startet Chlämmerli bei der Anmeldung auch dann, wenn `S:` noch nicht verbunden ist oder ein alter Versionsordner gelöscht wurde. Startest du später eine neuere Version, etwa über `latest\Chlaemmerli.lnk`, ersetzt sie die lokale Kopie. Ausschalten entfernt Eintrag und Kopie.
+Beim Einschalten kopiert sich Chlämmerli nach `%LOCALAPPDATA%\Programs\Chlaemmerli` (Linux: `~/.local/share/Programs/Chlaemmerli`, macOS: `~/Library/Application Support/Programs/Chlaemmerli`) und trägt diese lokale Kopie ein. So startet Chlämmerli bei der Anmeldung auch dann, wenn du die heruntergeladene Datei verschiebst oder löschst. Startest du später eine neuere Version von Hand, ersetzt sie die lokale Kopie. Ausschalten entfernt Eintrag und Kopie.
 
 - **Windows**: Wert `Chlaemmerli` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
 - **Linux**: `~/.config/autostart/chlaemmerli.desktop` (XDG, z. B. GNOME und KDE). Aus einem AppImage heraus kopiert Chlämmerli die AppImage-Datei selbst.
@@ -90,11 +90,11 @@ Die Texte stehen in [BreakCoach.cs](../src/Chlaemmerli/Content/BreakCoach.cs). D
 
 Im **Team-Ordner** liest Chlämmerli alle fünf Minuten die Datei `tips.json` mit Tipps, Witzen und Sprüchen des Teams. Sie erscheinen gemischt mit den eingebauten und tragen den Hinweis «Aus dem Team». Wie die Datei aussieht, steht in [Neue Tipps, Witze und Sprüche](content.md).
 
-Im selben Ordner schaut Chlämmerli eine Minute nach dem Start und danach alle vier Stunden nach einem neueren Versionsordner, wie ihn `Deploy.ps1` anlegt. Gibt es einen mit gültiger Signatur, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli kopiert die neue Version auf den Rechner (`%LOCALAPPDATA%\Chlaemmerli\updates`, Linux: `~/.local/share/Chlaemmerli/updates`), prüft die Kopie, beendet sich und startet sie. Versionsordner ohne gültige Signatur übergeht Chlämmerli, der Grund steht im Log. Mit eingeschaltetem Autostart ersetzt sie dabei die lokale Kopie. Jede Version bietet Chlämmerli nur einmal von selbst an, **Nach Updates suchen** im Tray-Menü fragt jederzeit nach.
+Ist der Team-Ordner nicht erreichbar, läuft Chlämmerli ohne Team-Tipps.
 
-Ist der Team-Ordner nicht erreichbar, läuft Chlämmerli ohne Team-Tipps und ohne Update-Hinweis.
+Neue Versionen kommen aus den [GitHub-Releases](https://github.com/m411s/Chlaemmerli/releases), auch mit eingetragenem Team-Ordner. Chlämmerli fragt eine Minute nach dem Start und danach alle vier Stunden nach dem neuesten Release (`api.github.com`, Vorabversionen zählen nicht). Gibt es ein neueres, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli lädt dann das Paket für sein System (Windows-EXE, AppImage, unter Linux sonst die Programmdatei aus dem tar-Archiv, unter macOS die Programmdatei aus `Chlaemmerli.app` in der ZIP), prüft es gegen `SHA256SUMS.txt` aus demselben Release und ersetzt die eigene Programmdatei an Ort und Stelle. Die alte bleibt bis zum nächsten Start als `.old` daneben. Klappt etwas nicht, bleibt alles, wie es war, und die Blase verlinkt die Download-Seite. Ohne Schreibrecht im Ordner der Programmdatei geht es nur von Hand. Jede Version bietet Chlämmerli nur einmal von selbst an, **Nach Updates suchen** im Tray-Menü fragt jederzeit nach. **Auf neue Versionen hinweisen** schaltet die automatische Abfrage aus.
 
-Aus dem Team-Ordner aktualisieren sich nur Pakete, die `Deploy.ps1` gebaut hat. Ohne Team-Ordner und bei allen anderen Paketen, etwa aus den [GitHub-Releases](https://github.com/m411s/Chlaemmerli/releases), fragt Chlämmerli zu denselben Zeiten GitHub nach dem neuesten Release (`api.github.com`, Vorabversionen zählen nicht). Gibt es ein neueres, bietet die Blase **Jetzt aktualisieren** an. Chlämmerli lädt dann das Paket für sein System (Windows-EXE, AppImage, unter Linux sonst die Programmdatei aus dem tar-Archiv, unter macOS die Programmdatei aus `Chlaemmerli.app` in der ZIP), prüft es gegen `SHA256SUMS.txt` aus demselben Release und ersetzt die eigene Programmdatei an Ort und Stelle. Die alte bleibt bis zum nächsten Start als `.old` daneben. Klappt etwas nicht, bleibt alles, wie es war, und die Blase verlinkt die Download-Seite. Ohne Schreibrecht im Ordner der Programmdatei geht es nur von Hand. **Auf neue Versionen hinweisen** schaltet auch diese Abfrage aus.
+Version 0.15.0 und ältere suchen neue Versionen nur im Team-Ordner, wenn einer eingetragen ist. Dort erscheinen keine mehr: Lade die neueste Version einmal von Hand herunter.
 
 ### Chlämmerli AI (Prototyp)
 

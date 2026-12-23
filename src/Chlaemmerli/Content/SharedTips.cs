@@ -24,7 +24,7 @@ internal static class MessageRules
 }
 
 /// <summary>
-/// Tipps, Witze und Sprüche des Teams aus <c>tips.json</c> im Team-Ordner (Vorgabe: die Dateifreigabe).
+/// Tipps, Witze und Sprüche des Teams aus <c>tips.json</c> im Team-Ordner.
 /// <see cref="Refresh"/> liest die Datei neu, wenn sie sich geändert hat. Fehlt sie oder ist sie kaputt, bleibt der eingebaute Katalog.
 /// Die App ruft <see cref="Refresh"/> im Hintergrund auf, damit ein hängendes Netzlaufwerk die Oberfläche nicht blockiert.
 /// </summary>

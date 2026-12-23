@@ -158,30 +158,11 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal([MessageKind.Joke], settings.Kinds);
     }
 
-    private const string TeamShare = @"\\server\freigabe\Apps\Chlaemmerli";
-
-    [Theory]
-    [InlineData(@"\\server\freigabe\Apps\Clippy")]
-    [InlineData(@"\\SERVER\Freigabe\Apps\Clippy\ ")]
-    public void TeamDirectory_OldDefaultBecomesTheNewOne(string saved)
-    {
-        Assert.Equal(TeamShare, AppSettings.NormalizedTeamDirectory(saved, TeamShare));
-    }
-
-    [Theory]
-    [InlineData(@"\\server\freigabe\Apps\Clippy-Test")]
-    [InlineData(@"\\server\andere\Apps\Clippy")]
-    public void TeamDirectory_OtherFoldersStay(string saved)
-    {
-        Assert.Equal(saved, AppSettings.NormalizedTeamDirectory(saved, TeamShare));
-    }
-
     [Fact]
-    public void TeamDirectory_WithoutBuiltInDefault_StartsEmpty()
+    public void TeamDirectory_StartsEmptyAndIsTrimmed()
     {
-        // Testbuilds bekommen keine Vorgabe, nur Deploy.ps1 schreibt sie in die App.
-        Assert.Null(AppSettings.DefaultTeamDirectory);
         Assert.Null(new AppSettings().TeamDirectory);
-        Assert.Equal(@"\\server\freigabe\Apps\Clippy", new AppSettings { TeamDirectory = @"\\server\freigabe\Apps\Clippy" }.Normalized().TeamDirectory);
+        Assert.Null(new AppSettings { TeamDirectory = "  " }.Normalized().TeamDirectory);
+        Assert.Equal(@"\\server\freigabe\Team", new AppSettings { TeamDirectory = @" \\server\freigabe\Team " }.Normalized().TeamDirectory);
     }
 }

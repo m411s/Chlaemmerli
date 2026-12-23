@@ -64,7 +64,7 @@ public static class Autostart
 
     /// <summary>
     /// Beim Start: Ist der Autostart an, die lokale Kopie auf diese Version bringen (falls neuer) und den Eintrag
-    /// auf die lokale Kopie richten. So genügt nach einem Deploy ein Start über «latest\Chlaemmerli.lnk».
+    /// auf die lokale Kopie richten. So genügt es, eine neuere Version einmal von Hand zu starten.
     /// </summary>
     public static void RefreshIfEnabled()
     {

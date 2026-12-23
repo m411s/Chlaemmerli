@@ -4,6 +4,13 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
+## 0.17.0 – 2026-12-23
+
+- **Entfernt:** Updates über den Team-Ordner, samt `Deploy.ps1`. Neue Versionen kommen immer aus den GitHub-Releases, auch mit eingetragenem Team-Ordner. Team-Tipps und Sprachmodell liest Chlämmerli weiterhin von dort. Wer Version 0.15.0 oder älter mit Team-Ordner nutzt, lädt die neueste Version einmal von Hand herunter.
+- **Behoben:** «Verbindung testen» bringt Chlämmerli nicht mehr zum Absturz, wenn der KI-Server unerwartet antwortet. Stattdessen steht dort, was nicht stimmt.
+
+## 0.16.0 – 2026-12-23
+
 - **Sicherheit:** Updates aus dem Team-Ordner sind signiert. Chlämmerli prüft Signatur und Prüfsumme und startet nur eine geprüfte lokale Kopie. `Deploy.ps1` braucht dafür einmalig einen Schlüssel aus `New-UpdateKey.ps1`.
 - **Geändert:** Pakete ohne eingebauten Schlüssel, etwa aus den GitHub-Releases, holen Updates immer von GitHub, auch mit eingetragenem Team-Ordner.
 - **Behoben (macOS):** Mit eingetragenem Team-Ordner bietet Chlämmerli nicht mehr das Linux-Paket als Update an.

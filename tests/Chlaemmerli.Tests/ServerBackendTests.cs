@@ -303,6 +303,68 @@ public sealed class ServerBackendTests
         Assert.Contains("Stimmt die Adresse?", error.Message);
     }
 
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("[{\"id\":\"qwen3-4b\"}]")]
+    [InlineData("42")]
+    [InlineData("\"ok\"")]
+    [InlineData("null")]
+    [InlineData("{\"data\":{}}")]
+    [InlineData("{\"data\":[],\"data\":[]}")]
+    public async Task Models_ExplainsAnUnexpectedAnswer(string body)
+    {
+        var fake = new FakeServer(Status(HttpStatusCode.OK, body));
+        var error = await Assert.ThrowsAsync<AiUnavailableException>(
+            () => ServerBackend.ListModelsAsync(Server, new HttpClient(fake), CancellationToken.None));
+        Assert.Contains("Stimmt die Adresse?", error.Message);
+    }
+
+    [Fact]
+    public async Task Models_SkipsEntriesWithoutAnId()
+    {
+        var fake = new FakeServer(Status(HttpStatusCode.OK, """{"data":[1,"x",null,[],{"id":7},{"id":"\ud800"},{"id":"qwen3-4b"}]}"""));
+        Assert.Equal(["qwen3-4b"], await ServerBackend.ListModelsAsync(Server, new HttpClient(fake), CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("[]", "[]")]
+    [InlineData("{\"error\":\"kaputt\"}", "kaputt")]
+    [InlineData("{\"error\":[1]}", "[1]")]
+    public async Task Models_ExplainsAnErrorInAnyShape(string body, string detail)
+    {
+        var fake = new FakeServer(Status(HttpStatusCode.InternalServerError, body));
+        var error = await Assert.ThrowsAsync<AiUnavailableException>(
+            () => ServerBackend.ListModelsAsync(Server, new HttpClient(fake), CancellationToken.None));
+        Assert.Contains($"(500): {detail}", error.Message);
+    }
+
+    /// <summary>Die Verbindung bricht ab, nachdem die Kopfzeilen da sind.</summary>
+    private sealed class BrokenContent : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => throw new IOException("abgebrochen");
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task Models_ExplainsABrokenConnection()
+    {
+        var fake = new FakeServer(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new BrokenContent() });
+        await Assert.ThrowsAsync<AiUnavailableException>(
+            () => ServerBackend.ListModelsAsync(Server, new HttpClient(fake), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Answer_SkipsEventsWithoutText()
+    {
+        var fake = new FakeServer(Stream("[]", "7", """{"choices":[],"usage":{}}""", """{"choices":[1]}""", Delta("Hallo")));
+        Assert.Equal("Hallo", await Generate(new ServerBackend(Server, new HttpClient(fake))));
+    }
+
     // ── Chlämmerli mit Server ──
 
     private sealed class FakeBackend(AiServer server) : IChatBackend
@@ -464,6 +526,20 @@ public sealed class ServerBackendTests
         WaitFor(() => window.FindControl<Button>("TestServerButton")!.IsEnabled);
         Assert.Contains("erreiche den Server", window.FindControl<TextBlock>("ServerStatus")!.Text);
         Capture(window, "settings-server-error");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void SettingsWindow_SurvivesAnUnexpectedAnswer()
+    {
+        var window = new SettingsWindow(new AppSettings { AiUseServer = true, AiServerUrl = "http://localhost:1234/v1", AiServerModel = "qwen3-4b" })
+        {
+            ServerClient = new HttpClient(new FakeServer(Status(HttpStatusCode.OK, "[]")))
+        };
+        window.Show();
+        Click(window, "TestServerButton");
+        WaitFor(() => window.FindControl<Button>("TestServerButton")!.IsEnabled);
+        Assert.Contains("Stimmt die Adresse?", window.FindControl<TextBlock>("ServerStatus")!.Text);
         window.Close();
     }
 

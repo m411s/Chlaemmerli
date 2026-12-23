@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
-    <Version>0.16.0</Version>
+    <Version>0.17.0</Version>
     <ApplicationIcon>Assets/Chlaemmerli.ico</ApplicationIcon>
     <Product>Chlämmerli</Product>
     <AssemblyTitle>Chlämmerli</AssemblyTitle>
@@ -16,10 +16,6 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Chlaemmerli.Tests" />
-    <!-- Vorgabe für den Team-Ordner, von Deploy.ps1 über Publish.ps1 -TeamDirectory gesetzt (siehe AppSettings.DefaultTeamDirectory). -->
-    <AssemblyMetadata Include="DefaultTeamDirectory" Value="$(DefaultTeamDirectory)" Condition="'$(DefaultTeamDirectory)' != ''" />
-    <!-- Öffentlicher Schlüssel für Updates aus dem Team-Ordner, von Deploy.ps1 über Publish.ps1 -UpdatePublicKey gesetzt (siehe UpdateManifest). -->
-    <AssemblyMetadata Include="UpdatePublicKey" Value="$(UpdatePublicKey)" Condition="'$(UpdatePublicKey)' != ''" />
     <PackageReference Include="KeySharp" Version="1.0.5" />
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />

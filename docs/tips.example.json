@@ -1,6 +1,6 @@
 {
-  // Team-Tipps für Chlämmerli. Diese Datei als «tips.json» in den Team-Ordner legen
-  // (dorthin, wo Deploy.ps1 veröffentlicht). Chlämmerli liest sie alle 5 Minuten neu.
+  // Team-Tipps für Chlämmerli. Diese Datei als «tips.json» in den Team-Ordner legen.
+  // Chlämmerli liest sie alle 5 Minuten neu.
   //
   // kind:  Tip, Joke oder Saying (fehlt sie, gilt Tip)
   // title: höchstens 40 Zeichen
