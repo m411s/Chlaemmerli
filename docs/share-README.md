@@ -49,7 +49,7 @@ Chlämmerli schaut alle vier Stunden in diesem Ordner nach einer neueren Version
 | Eintrag | Inhalt |
 | --- | --- |
 | `latest\Chlaemmerli.lnk` | Verknüpfung auf die neueste Windows-Version |
-| `<Version>\` | `Chlaemmerli.exe` (Windows), `Chlaemmerli-x86_64.AppImage` und `Chlaemmerli-linux-x64.tar.gz` (Linux), der Quellcode als ZIP und `SHA256SUMS.txt` |
+| `<Version>\` | `Chlaemmerli.exe` (Windows), `Chlaemmerli-x86_64.AppImage` und `Chlaemmerli-linux-x64.tar.gz` (Linux), der Quellcode als ZIP, `SHA256SUMS.txt` und die signierte Liste `UPDATE.txt` mit `UPDATE.sig` |
 | `tips.json` | Tipps, Witze und Sprüche des Teams, siehe unten |
 | `ai\` | Sprachmodell für «Frag Chlämmerli» (ca. 1 GB, Infos in `ai\README.txt`). Chlämmerli kopiert es erst nach deiner Bestätigung. Ohne Zugriff auf diesen Ordner lädt es dasselbe Modell von Hugging Face herunter. |
 

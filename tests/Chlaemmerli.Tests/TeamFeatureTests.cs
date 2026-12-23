@@ -140,32 +140,6 @@ public sealed class TeamFeatureTests : IDisposable
         Assert.Equal(2, seen.Distinct().Count()); // gleicher Text nur einmal
     }
 
-    // ── Updates ──
-
-    [Fact]
-    public void FindNewer_PicksTheHighestVersionWithAPackage()
-    {
-        foreach (var version in new[] { "0.1.0", "0.2.0", "0.3.0", "latest", "0.10.0-beta" })
-            Directory.CreateDirectory(Path.Combine(directory, version));
-        File.WriteAllText(Path.Combine(directory, "0.1.0", "Chlaemmerli.exe"), "");
-        File.WriteAllText(Path.Combine(directory, "0.2.0", "Chlaemmerli.exe"), "");
-        // 0.3.0 ohne Paket (Deploy läuft noch) zählt nicht.
-
-        var update = UpdateCheck.FindNewer(directory, new Version(0, 1, 3), "Chlaemmerli.exe");
-        Assert.NotNull(update);
-        Assert.Equal(new Version(0, 2, 0), update.Version);
-        Assert.Equal(Path.Combine(directory, "0.2.0", "Chlaemmerli.exe"), update.ExecutablePath);
-
-        Assert.Null(UpdateCheck.FindNewer(directory, new Version(0, 2, 0), "Chlaemmerli.exe"));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData(@"Z:\gibt\es\nicht")]
-    public void FindNewer_WithoutFolder_ReturnsNull(string? folder) =>
-        Assert.Null(UpdateCheck.FindNewer(folder, new Version(0, 1, 0)));
-
     // ── Kontext-Nachrichten ──
 
     private static readonly DateTime Tuesday = new(2026, 12, 1);

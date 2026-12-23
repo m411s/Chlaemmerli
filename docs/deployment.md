@@ -36,17 +36,32 @@ Unter WSL (WSLg) startet das AppImage, grüsst und trägt das Kostüm der Jahres
 
 ## Dateifreigabe
 
+Einmalig einen Signaturschlüssel erzeugen und seinen Pfad hinterlegen:
+
+```powershell
+pwsh .\New-UpdateKey.ps1 -Path $HOME\chlaemmerli-update.key
+[Environment]::SetEnvironmentVariable('CHLAEMMERLI_SIGNING_KEY', "$HOME\chlaemmerli-update.key", 'User')
+```
+
+Danach für jede Version, in einem neuen Terminal:
+
 ```powershell
 pwsh .\Deploy.ps1
 ```
 
-`Deploy.ps1` baut die App aus einem Quell-Snapshot und veröffentlicht sie im Team-Ordner, den `-Destination` angibt oder sonst die Umgebungsvariable `CHLAEMMERLI_TEAM_DIRECTORY` (ohne beides bricht es ab). Diesen Ordner schreibt es auch als Vorgabe für den Team-Ordner in die Windows-EXE (`Publish.ps1 -TeamDirectory`, Assembly-Metadatum `DefaultTeamDirectory`). Builds ohne diese Vorgabe, etwa aus der Pipeline oder mit `dotnet run`, beginnen mit leerem Team-Ordner. Die Produktversion aus `Chlaemmerli.csproj` bestimmt den Versionsordner. Darin liegen `Chlaemmerli.exe`, `Chlaemmerli-x86_64.AppImage`, `Chlaemmerli-linux-x64.tar.gz`, `Chlaemmerli-source-<Version>.zip` und `SHA256SUMS.txt`. Im Ordner `latest` liegt `Chlaemmerli.lnk` mit der EXE des Versionsordners als Ziel und Icon-Quelle. In den Wurzelordner kopiert es die Anleitung für Benutzer aus [share-README.md](share-README.md) als `README.md`. Änderungen daran gehören ins Repo, sonst überschreibt sie der nächste Deploy. Bei erneutem Ausführen wird der Ordner derselben Version ersetzt – Chlämmerli darf dann nicht aus diesem Ordner laufen. `-WindowsOnly` lässt die Linux-Pakete weg, `-Destination` ermöglicht einen Testlauf in einem anderen Ordner (die App zeigt dann auch dorthin), `-ExpectedVersion` bricht ab, wenn die Version nicht stimmt.
+`Deploy.ps1` fragt nach dem Passwort des Schlüssels, baut den öffentlichen Teil in die App ein und signiert die Paketliste samt Version (`UPDATE.txt`, `UPDATE.sig`). Installierte Exemplare bieten nur Versionen an, die mit demselben Schlüssel signiert sind. Der Schlüssel gehört weder ins Repo noch in den Team-Ordner. Bewahre eine Kopie und das Passwort sicher auf. Geht er verloren oder wechselt er, müssen alle die nächste Version einmal von Hand über `latest\Chlaemmerli.lnk` starten.
+
+Die Signatur schützt das Update aus der App. Die Verknüpfung in `latest` und die Pakete selbst startet Windows ungeprüft. Schreibrechte im Team-Ordner soll deshalb nur haben, wer veröffentlicht. Alle anderen brauchen höchstens Schreibrecht auf `tips.json`.
+
+Version 0.15.0 und ältere prüfen noch keine Signatur. Der Schutz gilt auf jedem Rechner ab der ersten Version danach.
+
+`Deploy.ps1` baut die App aus einem Quell-Snapshot und veröffentlicht sie im Team-Ordner, den `-Destination` angibt oder sonst die Umgebungsvariable `CHLAEMMERLI_TEAM_DIRECTORY` (ohne beides bricht es ab). Diesen Ordner schreibt es auch als Vorgabe für den Team-Ordner in die Windows-EXE (`Publish.ps1 -TeamDirectory`, Assembly-Metadatum `DefaultTeamDirectory`). Builds ohne diese Vorgabe, etwa aus der Pipeline oder mit `dotnet run`, beginnen mit leerem Team-Ordner. Die Produktversion aus `Chlaemmerli.csproj` bestimmt den Versionsordner. Darin liegen `Chlaemmerli.exe`, `Chlaemmerli-x86_64.AppImage`, `Chlaemmerli-linux-x64.tar.gz`, `Chlaemmerli-source-<Version>.zip`, `SHA256SUMS.txt`, `UPDATE.txt` und `UPDATE.sig`. Im Ordner `latest` liegt `Chlaemmerli.lnk` mit der EXE des Versionsordners als Ziel und Icon-Quelle. In den Wurzelordner kopiert es die Anleitung für Benutzer aus [share-README.md](share-README.md) als `README.md`. Änderungen daran gehören ins Repo, sonst überschreibt sie der nächste Deploy. Bei erneutem Ausführen wird der Ordner derselben Version ersetzt – Chlämmerli darf dann nicht aus diesem Ordner laufen. `-WindowsOnly` lässt die Linux-Pakete weg, `-Destination` ermöglicht einen Testlauf in einem anderen Ordner (die App zeigt dann auch dorthin), `-ExpectedVersion` bricht ab, wenn die Version nicht stimmt.
 
 ### Übergang von «Clippy»
 
 Bis Version 0.10 hiess die App «Clippy», ihr Team-Ordner war der Ordner `Clippy` neben dem heutigen Team-Ordner. Den Ordner gibt es nicht mehr, Updates von 0.10 aus kommen deshalb keine an. Wer Chlämmerli über `latest\Chlaemmerli.lnk` startet, bekommt beim ersten Start trotzdem Einstellungen, Log, Sprachmodell und Autostart der alten Version, und die alte Vorgabe für den Team-Ordner wird zur neuen (siehe [LegacyMigration.cs](../src/Chlaemmerli/LegacyMigration.cs)). Das kann weg, wenn niemand mehr Clippy-Daten auf dem Rechner hat.
 
-Ist der Autostart eingeschaltet, startet Chlämmerli aus der lokalen Kopie in `%LOCALAPPDATA%\Programs\Chlaemmerli`. Laufende Exemplare finden eine neue Version im Team-Ordner von selbst (eine Minute nach dem Start, dann alle vier Stunden) und bieten **Jetzt aktualisieren** an. Chlämmerli beendet sich dann, die neue Version wartet darauf (`--wait-for <PID>`) und ersetzt die lokale Kopie. Von Hand genügt ein Start über `latest\Chlaemmerli.lnk`, nachdem Chlämmerli über das Tray-Symbol beendet wurde. Ein Versionsordner zählt erst als Update, wenn das Paket (`Chlaemmerli.exe` bzw. `Chlaemmerli-x86_64.AppImage`) darin liegt. Alte Versionsordner auf der Freigabe lassen sich gefahrlos löschen.
+Ist der Autostart eingeschaltet, startet Chlämmerli aus der lokalen Kopie in `%LOCALAPPDATA%\Programs\Chlaemmerli`. Laufende Exemplare finden eine neue Version im Team-Ordner von selbst (eine Minute nach dem Start, dann alle vier Stunden) und bieten **Jetzt aktualisieren** an. Chlämmerli beendet sich dann, die neue Version wartet darauf (`--wait-for <PID>`) und ersetzt die lokale Kopie. Von Hand genügt ein Start über `latest\Chlaemmerli.lnk`, nachdem Chlämmerli über das Tray-Symbol beendet wurde. Ein Versionsordner zählt erst als Update, wenn das Paket (`Chlaemmerli.exe` bzw. `Chlaemmerli-x86_64.AppImage`) darin liegt und die Signatur stimmt. Alte Versionsordner auf der Freigabe lassen sich gefahrlos löschen.
 
 `tips.json` und der Ordner `ai` mit dem Sprachmodell für «Frag Chlämmerli» liegen direkt im Team-Ordner, neben den Versionsordnern. `Deploy.ps1` fasst sie nicht an. Die Vorlage steht in [tips.example.json](tips.example.json).
 

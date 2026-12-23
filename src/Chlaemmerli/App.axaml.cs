@@ -674,9 +674,9 @@ public sealed class App : Application
         if (!manual && !settings.CheckForUpdates)
             return;
         var directory = settings.TeamDirectory;
-        if (string.IsNullOrWhiteSpace(directory))
+        if (string.IsNullOrWhiteSpace(directory) || !UpdateCheck.SupportsTeamDirectory)
         {
-            // Ohne Team-Ordner kommen Updates aus den GitHub-Releases.
+            // Ohne Team-Ordner kommen Updates aus den GitHub-Releases. Ebenso, wenn diese App keinen Schlüssel zum Prüfen kennt.
             CheckForGitHubUpdate(manual);
             return;
         }
@@ -749,7 +749,7 @@ public sealed class App : Application
         {
             var executable = Autostart.ExecutablePath;
             await Task.Run(() => GitHubUpdate.InstallAsync(release, executable, kind));
-            UpdateCheck.Launch(new AvailableUpdate(release.Version, executable));
+            UpdateCheck.Launch(executable);
             Exit();
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or InvalidDataException
@@ -777,17 +777,27 @@ public sealed class App : Application
         }
     }
 
-    private void ApplyUpdate(AvailableUpdate update)
+    private async void ApplyUpdate(AvailableUpdate update)
     {
+        if (updating)
+            return;
+        updating = true;
+        Say(new Message(MessageKind.Tip, "Neue Version!",
+            Texts.F("Ich lade Chlämmerli {0} herunter und starte danach kurz neu.", update.Version.ToString(3))));
         try
         {
-            UpdateCheck.Launch(update);
+            UpdateCheck.Launch(await Task.Run(() => UpdateCheck.PrepareAsync(update)));
             Exit();
         }
-        catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
+                                          or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             Diagnostics.Write("Update", error.ToString());
             Say(new Message(MessageKind.Tip, "Hoppla!", Texts.F("Die neue Version liess sich nicht starten: {0}", error.Message)));
+        }
+        finally
+        {
+            updating = false;
         }
     }
 
