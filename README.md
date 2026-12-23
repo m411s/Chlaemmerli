@@ -63,6 +63,7 @@ Die Tests rendern die Fenster headless. Die Bilder liegen danach zur Sichtkontro
 | Dokument | Inhalt |
 | --- | --- |
 | [Benutzung](docs/usage.md) | Bedienung, Einstellungen, Team-Ordner und Updates |
+| [Architektur](docs/architecture.md) | Aufbau, Abläufe, gespeicherte Daten und Risiken |
 | [Chlämmerli AI (Prototyp)](docs/ai.md) | Sprachmodell, eigener Server und Messungen |
 | [Neue Tipps, Witze und Sprüche](docs/content.md) | Nachrichten und Übersetzungen ergänzen |
 | [Build, Pakete und CI](docs/deployment.md) | Pakete bauen, installieren und veröffentlichen |

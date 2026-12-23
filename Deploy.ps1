@@ -3,7 +3,8 @@
 .SYNOPSIS
     Baut Chlämmerli aus einem Quell-Snapshot und veröffentlicht es versioniert auf der Dateifreigabe.
 .DESCRIPTION
-    <Destination>\<Version>\  Chlaemmerli.exe, Chlaemmerli-linux-x64.tar.gz, Chlaemmerli-x86_64.AppImage, Chlaemmerli-source-<Version>.zip und SHA256SUMS.txt
+    <Destination>\<Version>\  Chlaemmerli.exe, Chlaemmerli-linux-x64.tar.gz, Chlaemmerli-x86_64.AppImage, Chlaemmerli-source-<Version>.zip, SHA256SUMS.txt,
+                              UPDATE.txt und UPDATE.sig (signierte Liste, ohne die Chlämmerli die Version nicht anbietet)
     <Destination>\latest\     Chlaemmerli.lnk mit der EXE des Versionsordners als Ziel
     <Destination>\README.md   Anleitung für Benutzer aus docs\share-README.md
     PowerShell 7 ist nötig, weil das Linux-Paket ein tar-Archiv mit Ausführungsrechten ist.
@@ -14,6 +15,8 @@ param(
     # Die App bekommt ihn als Vorgabe für den Team-Ordner mit.
     [string]$Destination = $env:CHLAEMMERLI_TEAM_DIRECTORY,
     [string]$ExpectedVersion,
+    # Privater Schlüssel aus New-UpdateKey.ps1. Ohne Angabe gilt die Umgebungsvariable CHLAEMMERLI_SIGNING_KEY.
+    [string]$SigningKey = $env:CHLAEMMERLI_SIGNING_KEY,
     # Nur Chlaemmerli.exe für Windows, ohne Linux-Pakete.
     [switch]$WindowsOnly
 )
@@ -22,6 +25,10 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Destination)) {
     throw 'Kein Ziel angegeben. -Destination <Team-Ordner> übergeben oder die Umgebungsvariable CHLAEMMERLI_TEAM_DIRECTORY setzen.'
 }
+if ([string]::IsNullOrWhiteSpace($SigningKey)) {
+    throw 'Kein Signaturschlüssel angegeben. -SigningKey <Datei> übergeben oder die Umgebungsvariable CHLAEMMERLI_SIGNING_KEY setzen. New-UpdateKey.ps1 erzeugt einen.'
+}
+. (Join-Path $PSScriptRoot 'build/UpdateSigning.ps1')
 $unixRuntimes = @('linux-x64')
 
 function Get-PlainDeploymentDirectory {
@@ -96,7 +103,7 @@ function New-ReleaseSource {
     param([string]$Snapshot, [string]$Archive)
 
     [void][IO.Directory]::CreateDirectory($Snapshot)
-    foreach ($name in 'README.md', 'global.json', 'NuGet.Config', 'Publish.ps1', 'Deploy.ps1', 'azure-pipelines.yml',
+    foreach ($name in 'README.md', 'global.json', 'NuGet.Config', 'Publish.ps1', 'Deploy.ps1', 'New-UpdateKey.ps1', 'azure-pipelines.yml',
                       '.gitignore', '.gitattributes') {
         $file = Get-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Force
         if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -135,13 +142,18 @@ function Invoke-Publish {
 
     # Eigener Prozess, damit er beendet ist, bevor der Snapshot-Ordner gelöscht wird.
     $publishArguments = @('-NoProfile', '-NonInteractive', '-File', (Join-Path $Snapshot 'Publish.ps1'),
-        '-OutputDirectory', $Output, '-Runtime', ($Runtimes -join ','), '-TeamDirectory', $destinationPath)
+        '-OutputDirectory', $Output, '-Runtime', ($Runtimes -join ','), '-TeamDirectory', $destinationPath,
+        '-UpdatePublicKey', $updatePublicKey)
     if ($ExecutableOnly) { $publishArguments += '-ExecutableOnly' }
     & (Get-Process -Id $PID).Path @publishArguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Veröffentlichung fehlgeschlagen (Exitcode $LASTEXITCODE)." }
 }
 
 $destinationPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+$signingKeyPath = (Resolve-Path -LiteralPath $SigningKey).ProviderPath
+if ([IO.Path]::GetFullPath($signingKeyPath).StartsWith([IO.Path]::GetFullPath($destinationPath).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Der Signaturschlüssel darf nicht im Team-Ordner liegen: $signingKeyPath"
+}
 $destinationRoot = [IO.Directory]::CreateDirectory($destinationPath)
 if ($destinationRoot.Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw "Das Veröffentlichungsziel muss ein normaler Ordner sein: $destinationPath"
@@ -155,8 +167,11 @@ $lockPath = Join-Path $destinationRoot.FullName '.deploy.lock'
 $deploymentLock = [IO.FileStream]::new($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite,
     [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
 $keepRemoteStage = $false
+$updateKey = $null
 
 try {
+    $updateKey = Import-UpdateSigningKey $signingKeyPath
+    $updatePublicKey = Get-UpdatePublicKey $updateKey
     $snapshot = Join-Path $localStage 'source'
     $archive = Join-Path $localStage 'Chlaemmerli-source.zip'
     [void][IO.Directory]::CreateDirectory($localStage)
@@ -198,6 +213,7 @@ try {
     }
     $manifest = @($artifactHashes.GetEnumerator() | ForEach-Object { "$($_.Value.ToLowerInvariant()) *$($_.Key)" })
     [IO.File]::WriteAllLines((Join-Path $versionStage $manifestName), [string[]]$manifest, [Text.ASCIIEncoding]::new())
+    Write-UpdateManifest -Key $updateKey -Directory $versionStage -Version $version -HashLines $manifest
 
     $versionPath = Join-Path $destinationRoot.FullName $version
     $latestPath = Join-Path $destinationRoot.FullName 'latest'
@@ -223,7 +239,7 @@ try {
     $versionInstalled = $false
     $latestInstalled = $false
     try {
-        Move-PreviousRelease $versionPath $previousVersion (@($exe.Name, $archiveName, $manifestName) + $packageNames)
+        Move-PreviousRelease $versionPath $previousVersion (@($exe.Name, $archiveName, $manifestName, 'UPDATE.txt', 'UPDATE.sig') + $packageNames)
         [IO.Directory]::Move($versionStage, $versionPath)
         $versionInstalled = $true
         Move-PreviousRelease $latestPath $previousLatest @($shortcutName)
@@ -253,6 +269,7 @@ try {
         Checksums = Join-Path $versionPath $manifestName
     }
 } finally {
+    if ($updateKey) { $updateKey.Dispose() }
     try {
         try {
             if (-not $keepRemoteStage) { Clear-StagingDirectory $remoteStage $destinationRoot.FullName }

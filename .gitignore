@@ -2,3 +2,5 @@ bin/
 obj/
 /dist/
 .vs/
+# Signaturschlüssel aus New-UpdateKey.ps1
+*.key

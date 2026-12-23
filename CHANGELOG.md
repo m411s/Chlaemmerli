@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
+- **Sicherheit:** Updates aus dem Team-Ordner sind signiert. Chlämmerli prüft Signatur und Prüfsumme und startet nur eine geprüfte lokale Kopie. `Deploy.ps1` braucht dafür einmalig einen Schlüssel aus `New-UpdateKey.ps1`.
+- **Geändert:** Pakete ohne eingebauten Schlüssel, etwa aus den GitHub-Releases, holen Updates immer von GitHub, auch mit eingetragenem Team-Ordner.
+- **Behoben (macOS):** Mit eingetragenem Team-Ordner bietet Chlämmerli nicht mehr das Linux-Paket als Update an.
+
 ## 0.15.0 – 2026-12-22
 
 - **Sicherheit:** Der API-Schlüssel für den eigenen KI-Server liegt im Schlüsselbund des Systems statt unverschlüsselt in `settings.json`. Ein vorhandener Schlüssel wird beim ersten Start übernommen und danach aus der Datei entfernt. Kopien der alten Datei, etwa in Backups, enthalten ihn weiterhin: Erneuere den Schlüssel im Zweifel beim KI-Server.
