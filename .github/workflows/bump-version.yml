@@ -6,7 +6,7 @@ on:
       bump:
         description: Welcher Teil der Version steigt
         type: choice
-        options: [patch, minor, major, final]
+        options: [patch, minor, major]
         default: patch
 
 permissions:
