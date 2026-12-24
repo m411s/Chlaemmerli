@@ -1,7 +1,7 @@
 name: Release
 
-# Baut Windows-, Linux- und macOS-Pakete und veröffentlicht ein GitHub-Release, wenn
-# - ein anderer Workflow ihn mit einer Version aufruft (bump-version.yml, auto-release.yml),
+# Baut Windows-, Linux- und macOS-Pakete und erstellt einen Release-Entwurf, wenn
+# - ein anderer Workflow ihn mit einer Version aufruft (auto-release.yml),
 # - du ihn im Reiter Actions auf main startest und eine Version angibst (er legt das Tag v<Version> selbst an), oder
 # - ein Tag wie v0.13.0 gepusht wird.
 # Ohne Version gestartet, und bei Pushes, die nur das Verpacken ändern, ist es ein Probelauf: dieselben Pakete
@@ -52,6 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
       - id: v
@@ -76,6 +77,10 @@ jobs:
           fi
 
           if [[ -n "$tag" ]]; then
+            mode=--tags
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then mode=--current-tag; fi
+            python3 .github/scripts/version_policy.py "$mode" "${tag#v}"
+            git merge-base --is-ancestor HEAD origin/main
             [[ "$tag" == "v$project_version" ]] \
               || fail "Version $tag doesn't match Chlaemmerli.csproj ($project_version)"
             {
@@ -157,6 +162,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,11 +174,23 @@ jobs:
           pattern: packages-*
           merge-multiple: true
           path: dist
+      - name: Generate SPDX inventory
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
       - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: dist/*
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           # Legt das Tag auf diesem Commit an, falls es noch fehlt.
+          draft: true
           tag_name: ${{ needs.version.outputs.tag }}
           target_commitish: ${{ inputs.ref || github.sha }}
           name: Chlämmerli ${{ needs.version.outputs.version }}
