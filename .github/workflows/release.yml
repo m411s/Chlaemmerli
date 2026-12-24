@@ -11,7 +11,7 @@ on:
   push:
     tags: ["v*"]
     branches: ["**"]
-    # Gilt nicht für Tag-Pushes, Tags bauen immer.
+    # Gilt nicht für Tag-Pushes, Tags starten immer den Workflow.
     paths:
       - ".github/workflows/release.yml"
       - ".github/release-notes.md"
@@ -49,6 +49,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
       publish: ${{ steps.v.outputs.publish }}
+      published: ${{ steps.release.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,9 +91,26 @@ jobs:
             echo "version=$project_version-dev.$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
+      # Publishing a draft can trigger another tag push. The publish job
+      # checks again with write access to catch drafts and concurrent releases.
+      - name: Check for a published release before building
+        id: release
+        if: steps.v.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -s --arg tag "$TAG" 'any(.[][]; .tag_name == $tag and .draft == false)')
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+          if [[ "$published" == true ]]; then
+            echo "::notice::$TAG is already published. Skipping builds."
+          fi
 
   build:
     needs: version
+    if: needs.version.outputs.published != 'true'
     # Wie in Azure DevOps: Publish.ps1 baut beide Systeme unter Windows, das Linux-Paket braucht PowerShell 7.
     runs-on: windows-latest
     env:
@@ -125,6 +143,7 @@ jobs:
 
   build-macos:
     needs: version
+    if: needs.version.outputs.published != 'true'
     # Nur ein Mac signiert die Programmdatei (ad-hoc), ohne die sie auf Apple Silicon nicht startet.
     runs-on: macos-latest
     env:
