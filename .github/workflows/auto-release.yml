@@ -23,10 +23,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: v
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Chlaemmerli/Chlaemmerli.csproj | head -1)
-          if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/v$version" >/dev/null; then
+          python3 .github/scripts/version_policy.py --manifest
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
             echo "v$version is already released; nothing to do."
           else
             echo "New version v$version: releasing."
