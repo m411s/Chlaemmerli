@@ -217,7 +217,7 @@ jobs:
           path: dist
       - name: Generate SPDX inventory
         if: steps.existing.outputs.skip != 'true'
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: .
           format: spdx-json
@@ -231,7 +231,7 @@ jobs:
         if: steps.existing.outputs.skip != 'true'
         with:
           subject-path: dist/*
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         if: steps.existing.outputs.skip != 'true'
         with:
           # Legt das Tag auf diesem Commit an, falls es noch fehlt.
