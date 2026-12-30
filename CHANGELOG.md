@@ -4,6 +4,10 @@ Alle wichtigen Änderungen an Chlämmerli. Die Einträge bis 0.14.0 stammen aus 
 
 ## Unveröffentlicht
 
+## 0.18.1 – 2026-12-30
+
+- **Geändert:** «Frag Chlämmerli» nutzt für das lokale Sprachmodell eine neuere Version von llama.cpp (LLamaSharp 1.1.2). Vorhandene Modelle funktionieren weiterhin.
+
 ## 0.18.0 – 2026-12-23
 
 - **Sicherheit:** Das Standardmodell aus dem Team-Ordner behält Chlämmerli nur, wenn die Prüfsumme stimmt. Bei anderen Modellen sagt die Blase, dass sie ungeprüft sind.
